@@ -51,7 +51,7 @@ def test_postgresql_constraint_and_index_names_do_not_collide():
 
 
 def test_every_table_has_audit_fields_and_bigint_user_references():
-    assert len(Base.metadata.tables) == 15
+    assert len(Base.metadata.tables) == 16
     for table in Base.metadata.tables.values():
         assert AUDIT_FIELDS.issubset(table.c.keys()), table.name
         for field in ['created_by', 'updated_by']:

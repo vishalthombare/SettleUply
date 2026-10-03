@@ -32,6 +32,7 @@ class OTPPurpose(str, Enum):
     PASSWORD_RESET = 'PASSWORD_RESET'
     EMAIL_CHANGE = 'EMAIL_CHANGE'
     LOGIN = 'LOGIN'
+    SHARED_LEDGER_ACCESS = 'SHARED_LEDGER_ACCESS'
 
 class ReminderType(str, Enum):
     DUE_SOON = 'DUE_SOON'

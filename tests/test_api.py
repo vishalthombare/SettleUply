@@ -31,5 +31,5 @@ async def test_envelopes_pagination_filters_and_idor(db):
 
 
 def test_exact_table_count_and_openapi():
-    assert len(Base.metadata.tables) == 15
+    assert len(Base.metadata.tables) == 16
     assert '/api/v1/groups/{group_id}/expenses/preview' in app.openapi()['paths']

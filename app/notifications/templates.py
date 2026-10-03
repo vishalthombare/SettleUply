@@ -60,6 +60,11 @@ def _layout(*, title: str, preheader: str, eyebrow: str, content: str) -> str:
 
 
 _OTP_COPY = {
+    OTPPurpose.SHARED_LEDGER_ACCESS: (
+        'Verify your email', 'Your SettleUply statement verification code',
+        'Enter this code to view the read-only transaction statement shared with you.',
+        'This verification grants access only to this shared statement, not a SettleUply account.',
+    ),
     OTPPurpose.REGISTRATION: (
         'Verify your email',
         'Verify your SettleUply email',
@@ -135,3 +140,29 @@ def notification_email(*, kind: str, message: str) -> EmailContent:
         text=f'SettleUply\n\n{title}\n\nHello,\n\n{message}\n\nTake care,\nThe SettleUply team',
         html=_layout(title=title, preheader='The latest from your SettleUply account.', eyebrow='Keeping you updated', content=content),
     )
+
+
+def shared_reminder_email(*, statement, link, hours):
+    from app.schemas.inputs import CURRENCY_DIGITS
+    def money(amount, currency):
+        return f'{currency} {amount:,.{CURRENCY_DIGITS.get(currency, 2)}f}'
+
+    lines = [f"Hi {statement.recipient_name},", f'{statement.sender_name} has sent you a reminder about your shared balance.']
+    for label, values in [('You’ll pay', statement.payables), ('You’ll receive', statement.receivables)]:
+        for currency, amount in sorted(values.items()):
+            if amount > 0:
+                lines.append(f'{label}: {money(amount, currency)}')
+    if not any(v > 0 for values in [statement.payables, statement.receivables] for v in values.values()):
+        lines.append('No net outstanding balance.')
+    for currency, due in sorted(statement.due_dates.items()):
+        lines.append(f'Earliest outstanding loan due ({currency}): {due}')
+    lines.append('Recent activity')
+    for item in statement.history.items:
+        lines.append(f'{item.date} · {item.kind} · {item.purpose} · {money(item.amount, item.currency)} · {item.status}')
+        if item.due_date:
+            lines.append(f'Loan due date: {item.due_date}')
+    lines.extend(['Full history requires email OTP verification.', f'This secure link expires in {hours} hours.', 'Balances in this email reflect the time it was sent. The verified statement shows current balances.'])
+    content = ''.join(_paragraph(line) for line in lines)
+    content += f'<p style="margin:24px 0"><a href="{escape(link, quote=True)}" style="display:inline-block;padding:14px 22px;border-radius:8px;background:#183f33;color:white;text-decoration:none;font-weight:bold">View Full History</a></p>'
+    return EmailContent('SettleUply payment reminder', '\n\n'.join(lines) + '\n\nView Full History: ' + link,
+                        _layout(title='Payment reminder', preheader='Your shared transaction statement', eyebrow='SECURE STATEMENT', content=content))

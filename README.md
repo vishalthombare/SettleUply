@@ -31,3 +31,10 @@ Email layout and copy live in [app/notifications/templates.py](app/notifications
 Run `python -m pytest -q` to check template escaping and delivery payloads using mocked email transport; the tests do not send real email.
 
 The dashboard response includes `net_balances`, a currency-to-decimal-string map of outstanding personal receivables minus payables. Partial repayments reduce the corresponding outstanding total; deleted/cancelled loans, personal expenses, and group balances are excluded. Zero net balances are retained and do not imply that every loan is settled. This calculated field needs no database migration.
+
+Secure email reminders and OTP-protected read-only statements are documented in
+[docs/secure-ledger-sharing.md](docs/secure-ledger-sharing.md), including API routes,
+configuration, migration, security controls, deployment logging policy and manual tests.
+The new migration is `c37e209ad681_secure_ledger_shares.py`; deployment must apply it before enabling this feature.
+
+The OTP column-width fix requires migration `d48f391b7a02` after `c37e209ad681`. Run `alembic upgrade head` on the intended database and restart the backend before retrying shared-ledger OTP delivery.

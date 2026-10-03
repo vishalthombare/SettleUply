@@ -12,6 +12,7 @@ from app.models.enums import UserStatus, OTPPurpose
 from app.exceptions import AppError
 from app.notifications.providers import Delivery, EmailService, get_email_service
 from app.notifications.templates import otp_email
+from app.services.otp import generate_code, matches_code
 
 logger = logging.getLogger(__name__)
 DUMMY_HASH = hash_password(secrets.token_urlsafe(32))
@@ -34,7 +35,7 @@ class AuthService:
         if latest and aware(latest.created_at) > utcnow() - timedelta(seconds=60):
             raise AppError(429, 'Please wait one minute before requesting another code')
         await self.db.execute(update(OTPVerification).where(OTPVerification.user_id == user.id, OTPVerification.purpose == purpose, OTPVerification.verified_at.is_(None)).values(verified_at=utcnow()))
-        code = f'{secrets.randbelow(1000000):06d}'
+        code = generate_code()
         challenge = secrets.token_urlsafe(32) if purpose == OTPPurpose.LOGIN else None
         expires_at = utcnow() + timedelta(minutes=self.config.otp_expire_minutes)
         self.db.add(OTPVerification(
@@ -85,7 +86,7 @@ class AuthService:
         if user is None or row is None or aware(row.expires_at) <= utcnow() or row.attempt_count >= 5:
             raise AppError(400, 'Invalid or expired verification code')
         row.attempt_count += 1
-        if not hmac.compare_digest(row.otp_hash, otp_hash(user.email, purpose.value, code)):
+        if not matches_code(row, code):
             await self.db.commit()  # Failed attempts must survive request rollback.
             raise AppError(400, 'Invalid or expired verification code')
         set_audit_actor(self.db, user.id)
@@ -151,7 +152,7 @@ class AuthService:
     async def verify_login(self, data, request):
         user, row = await self.login_challenge(data.challenge_token)
         row.attempt_count += 1
-        if not hmac.compare_digest(row.otp_hash, otp_hash(row.email, OTPPurpose.LOGIN.value, data.otp)):
+        if not matches_code(row, data.otp):
             await self.db.commit()
             raise AppError(400, 'Invalid or expired sign-in code')
         set_audit_actor(self.db, user.id)

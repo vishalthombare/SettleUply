@@ -56,8 +56,24 @@ class UserSession(IdentityMixin, AuditMixin, Base):
     user: Mapped[User] = relationship(back_populates='sessions', foreign_keys=[user_id], lazy='raise')
 
 
+class LedgerShare(IdentityMixin, AuditMixin, Base):
+    __tablename__ = 'ledger_shares'
+    owner_user_id: Mapped[int] = mapped_column(ID_TYPE, ForeignKey('users.id'), index=True)
+    contact_id: Mapped[int] = mapped_column(ID_TYPE, ForeignKey('contacts.id'), index=True)
+    recipient_email: Mapped[str] = mapped_column(String(254))
+    share_token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    is_active: Mapped[bool] = mapped_column(default=False, server_default='false')
+    revoked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    last_accessed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    otp_window_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    otp_request_count: Mapped[int] = mapped_column(default=0, server_default='0')
+    delivery_status: Mapped[str] = mapped_column(String(20), default='PENDING', server_default='PENDING')
+
+
 class OTPVerification(IdentityMixin, AuditMixin, Base):
     __tablename__ = 'otp_verifications'
+    ledger_share_id: Mapped[Optional[int]] = mapped_column(ID_TYPE, ForeignKey('ledger_shares.id'), index=True)
     user_id: Mapped[Optional[int]] = mapped_column(ID_TYPE, ForeignKey('users.id'), index=True)
     email: Mapped[str] = mapped_column(String(254), index=True)
     purpose: Mapped[OTPPurpose] = mapped_column(enum_type(OTPPurpose))

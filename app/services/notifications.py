@@ -16,9 +16,9 @@ class NotificationService:
         self.email = email if email is not None else get_email_service()
         self.sms = sms or NoopProvider()
 
-    async def deliver(self, user_id, channel, recipient, kind, message, **references):
+    async def deliver(self, user_id, channel, recipient, kind, message, *, content=None, **references):
         channel = Channel(channel)
-        email = notification_email(kind=kind, message=message) if channel == Channel.EMAIL else None
+        email = (content or notification_email(kind=kind, message=message)) if channel == Channel.EMAIL else None
         subject = email.subject if email else 'SettleUply update'
         log = NotificationLog(user_id=user_id, channel=channel, recipient=recipient or '', notification_type=kind, subject=subject, message=message, **references)
         self.db.add(log)
@@ -36,8 +36,9 @@ class NotificationService:
         except Exception:
             log.status = NotificationStatus.FAILED
             log.error_message = 'Provider delivery failed'
-            logger.exception('Notification delivery failed')
+            logger.error('Notification delivery failed')
         await self.db.commit()
+        return log
 
     async def financial(self, user_id, kind, contact_id=None, transaction_id=None, group_id=None, email_override=None, sms_override=None):
         if kind == 'GROUP' and group_id:

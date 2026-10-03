@@ -47,3 +47,22 @@ def decode_access(token: str):
 
 def aware(value):
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
+
+
+def ledger_read_token(share_id: int, share_expiry):
+    now = utcnow()
+    expiry = min(aware(share_expiry), now + timedelta(minutes=get_settings().ledger_read_token_expire_minutes))
+    return jwt.encode({'type': 'ledger_share', 'permission': 'read_only', 'share_id': share_id,
+                       'iat': now, 'exp': expiry, 'aud': 'shared-ledger'},
+                      get_settings().jwt_secret, algorithm='HS256'), expiry
+
+
+def decode_ledger_read(token: str):
+    try:
+        data = jwt.decode(token, get_settings().jwt_secret, algorithms=['HS256'], audience='shared-ledger',
+                          options={'require': ['type', 'permission', 'share_id', 'iat', 'exp', 'aud']})
+        if data['type'] != 'ledger_share' or data['permission'] != 'read_only' or type(data['share_id']) is not int or data['share_id'] <= 0:
+            raise ValueError()
+        return data
+    except (jwt.PyJWTError, ValueError, TypeError):
+        raise AppError(401, 'Your statement session has expired or is invalid. Verify your email again.')

@@ -8,7 +8,7 @@ settings = get_settings()
 url = settings.database_url
 if url.startswith('postgresql://'):
     url = url.replace('postgresql://', 'postgresql+asyncpg://', 1)
-engine = create_async_engine(url, pool_pre_ping=True) if url else None
+engine = create_async_engine(url, pool_pre_ping=True, hide_parameters=True) if url else None
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
 

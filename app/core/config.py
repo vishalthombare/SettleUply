@@ -1,7 +1,7 @@
 from functools import lru_cache
 import secrets
 
-from pydantic import model_validator
+from pydantic import model_validator, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -28,6 +28,13 @@ class Settings(BaseSettings):
     # OTP
     otp_expire_minutes: int = 10
     dev_show_otp: bool = False
+
+    # Secure contact statements
+    ledger_share_expire_hours: int = Field(48, ge=1, le=720)
+    ledger_read_token_expire_minutes: int = Field(30, ge=1, le=120)
+    share_otp_expire_minutes: int = Field(10, ge=1, le=30)
+    share_otp_max_attempts: int = Field(5, ge=1, le=10)
+    share_otp_resend_seconds: int = Field(60, ge=30, le=3600)
 
     # Frontend
     frontend_url: str = "http://localhost:4200"

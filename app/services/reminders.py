@@ -10,6 +10,10 @@ from app.db.base import utcnow
 
 
 class ReminderService(Repository):
+    async def send_contact(self, user_id, contact_id):
+        from app.services.ledger_shares import LedgerShareService
+        return await LedgerShareService(self.db).send(user_id, contact_id)
+
     async def list(self, user_id, page, page_size):
         return await self.page(select(Reminder).where(Reminder.user_id == user_id).order_by(Reminder.scheduled_at.desc()), page, page_size)
 

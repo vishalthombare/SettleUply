@@ -33,7 +33,7 @@ class LedgerService(Repository):
         if filters.get('to_date'):
             query = query.where(rows.c.date <= filters['to_date'])
         total = await self.db.scalar(select(func.count()).select_from(query.subquery()))
-        items = (await self.db.execute(query.order_by(rows.c.date.desc(), rows.c.id.desc()).offset((page - 1) * page_size).limit(page_size))).mappings().all()
+        items = (await self.db.execute(query.order_by(rows.c.date.desc(), rows.c.id.desc(), rows.c.kind.asc()).offset((page - 1) * page_size).limit(page_size))).mappings().all()
         return {'items': [dict(i) for i in items], 'page': page, 'page_size': page_size, 'total': total, 'total_pages': (total + page_size - 1) // page_size}
 
     async def contact(self, user_id, contact_id, page, page_size):
