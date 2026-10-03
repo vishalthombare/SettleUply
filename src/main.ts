@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { Component, inject, provideAppInitializer, isDevMode } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import {
@@ -32,7 +33,12 @@ bootstrapApplication(App, {
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'top' }),
     ),
-    provideAppInitializer(() => inject(Auth).restore()),
+    provideAppInitializer(() => {
+      const auth = inject(Auth);
+      return inject(DOCUMENT).location?.pathname.startsWith('/share/')
+        ? Promise.resolve()
+        : auth.restore();
+    }),
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000',

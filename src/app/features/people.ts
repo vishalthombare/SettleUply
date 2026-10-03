@@ -1,3 +1,4 @@
+import { ContactReminderComponent } from '../shared/contact-reminder';
 import { TransactionDraft } from '../core/transaction-draft';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, FormsModule, Validators } from '@angular/forms';
@@ -112,6 +113,7 @@ export class PeoplePage {
     StateComponent,
     PaginationComponent,
     BalancesComponent,
+    ContactReminderComponent,
     ActivityListComponent,
   ],
   template: ` @if (data(); as d) {
@@ -150,6 +152,7 @@ export class PeoplePage {
           >✓ Repay this person</a
         >
       </div>
+      <app-contact-reminder [contact]="d.contact" />
       <section class="panel">
         <div class="section-heading"><h2>Your shared history</h2></div>
         <app-activity-list [items]="d.history.items" /><app-pagination

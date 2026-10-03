@@ -2,7 +2,15 @@ import { build } from 'esbuild';
 import { spawnSync } from 'node:child_process';
 
 // Bundle application TS only; Angular runs its real validators and DI in Node.
-const suites = ['auth', 'money', 'repayments', 'quick-actions', 'transaction-form', 'date-picker'];
+const suites = [
+  'auth',
+  'money',
+  'repayments',
+  'quick-actions',
+  'transaction-form',
+  'date-picker',
+  'shared-ledger',
+];
 await build({
   entryPoints: suites.map((name) => `tests/${name}.test.ts`),
   outdir: '.test-build',

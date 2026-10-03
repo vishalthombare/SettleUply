@@ -45,3 +45,12 @@ App routes are lazy-loaded. Financial amounts are decimal strings; backend calcu
 The dashboard's main card shows the backend's `net_balances` for personal lending and borrowing, separately per currency. Positive net amounts show a plus sign and green “Net to receive”; negative amounts show a minus sign and red “Net to pay.” Zero is neutral and labelled “Balanced overall.” Receivable/payable cards, people balances, and loan activity use the same green/red direction colours. Monthly spending is a separate summary; group balances are separate from the personal net calculation.
 
 Deploy the backend with the `net_balances` response field before this frontend version. No migration is required. If the field is missing from an older API, the net card shows “Not available” while the receivable and payable totals remain visible. Run `npm test` to verify authentication and exact signed-money formatting.
+
+### Secure shared statements
+
+`/share/:token` is a public, OTP-protected, read-only statement page outside the normal app shell.
+People → person → Send Reminder opens the owner preview; Reminder and share history supports revocation.
+The public client uses separate in-memory authorization and never stores shared access in browser storage.
+Deploy the matching backend migration `c37e209ad681` before using these controls.
+The host must serve the SPA on `/share/*`, disable caching/logging of raw share URLs, and exclude that route from analytics URL capture.
+Full APIs, configuration and acceptance steps are in the backend's `docs/secure-ledger-sharing.md`.

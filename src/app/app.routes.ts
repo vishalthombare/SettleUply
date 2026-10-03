@@ -1,6 +1,10 @@
 import { Routes } from '@angular/router';
 import { authGuard, adminGuard, appSectionGuard } from './core/auth';
 export const routes: Routes = [
+  {
+    path: 'share/:token',
+    loadComponent: () => import('./features/shared-ledger').then((m) => m.SharedLedgerPage),
+  },
   ...['login', 'register', 'verify', 'forgot', 'reset', 'pending'].map((mode) => ({
     path: 'auth/' + mode,
     loadComponent: () => import('./features/auth').then((m) => m.AuthPage),
