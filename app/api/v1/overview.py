@@ -4,7 +4,7 @@ from sqlalchemy import select
 from app.api.dependencies import DB, CurrentUser
 from app.schemas.inputs import ReminderInput, PageParams, CURRENCY_DIGITS
 from app.services.reminders import ReminderService
-from app.services.dashboard import DashboardService
+from app.services.dashboard import DashboardService, DashboardSection
 from app.repositories.base import Repository
 from app.models import NotificationLog
 from app.utils.serialization import ok
@@ -15,6 +15,11 @@ router = APIRouter()
 @router.get('/dashboard', tags=['dashboard'])
 async def dashboard(db: DB, user: CurrentUser):
     return ok(await DashboardService(db).load(user.id))
+
+
+@router.get('/dashboard/lists/{section}', tags=['dashboard'])
+async def dashboard_list(section: DashboardSection, db: DB, user: CurrentUser, page: int = Query(1, ge=1)):
+    return ok(await DashboardService(db).list_page(user.id, section, page))
 
 
 @router.get('/currencies', tags=['settings'])
