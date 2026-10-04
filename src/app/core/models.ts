@@ -151,7 +151,12 @@ export interface Notification {
   error_message: string | null;
   created_at: string;
 }
+export type DashboardSection =
+  'recent_activity' | 'horizon' | 'people_balances' | 'group_activity' | 'recent_settlements';
+export type DashboardPagination = Omit<Page<unknown>, 'items'>;
 export interface Dashboard {
+  pagination: Record<DashboardSection, DashboardPagination>;
+  horizon: Transaction[];
   receivables: Balances;
   payables: Balances;
   net_balances: Balances;

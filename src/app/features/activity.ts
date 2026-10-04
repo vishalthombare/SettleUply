@@ -7,6 +7,148 @@ import { StateComponent, PaginationComponent, ActivityListComponent } from '../s
 
 @Component({
   standalone: true,
+  styles: `
+    :host {
+      display: block;
+      container-type: inline-size;
+    }
+    .page-heading {
+      margin-bottom: 24px;
+      gap: 16px;
+    }
+    .page-heading h1 {
+      font-size: clamp(26px, 3vw, 36px);
+      line-height: 1.2;
+      margin: 0;
+    }
+    .page-heading .eyebrow {
+      font-size: 10px;
+      margin-bottom: 8px;
+    }
+    .page-heading p {
+      margin-top: 8px;
+    }
+    .page-heading > .button {
+      flex-shrink: 0;
+    }
+    .filter-disclosure {
+      margin-bottom: 16px;
+    }
+    .filter-disclosure summary {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      min-height: 44px;
+      padding: 8px 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      list-style: none;
+    }
+    .filter-disclosure summary::-webkit-details-marker {
+      display: none;
+    }
+    .filter-disclosure summary::after {
+      content: '⌄';
+    }
+    .filter-disclosure[open] summary::after {
+      content: '⌃';
+    }
+    .filter-disclosure summary:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 3px;
+    }
+    .filter-disclosure .hide-label {
+      display: none;
+    }
+    .filter-disclosure[open] .show-label {
+      display: none;
+    }
+    .filter-disclosure[open] .hide-label {
+      display: inline;
+    }
+    .filter-disclosure .activity-filters {
+      margin-top: 10px;
+      margin-bottom: 0;
+    }
+    .activity-filters {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      align-items: end;
+      gap: 14px 12px;
+      padding: 16px;
+      margin-bottom: 20px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+    }
+    .activity-filters label {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+      margin: 0;
+      font-size: 12px;
+    }
+    .activity-filters .search-field {
+      grid-column: span 2;
+    }
+    .activity-filters input,
+    .activity-filters select,
+    .activity-filters button {
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      min-height: 44px;
+      margin: 0;
+      font-size: 13px;
+      border-radius: 8px;
+    }
+    .activity-filters input {
+      padding: 10px 12px;
+    }
+    .activity-filters select {
+      padding: 10px 32px 10px 12px;
+      background-position: right 10px center;
+    }
+    .activity-filters button {
+      padding: 10px 12px;
+      white-space: nowrap;
+    }
+    @container (min-width: 1200px) {
+      .activity-filters {
+        grid-template-columns:
+          minmax(180px, 2fr) repeat(3, minmax(130px, 1.2fr)) repeat(2, minmax(140px, 1fr))
+          auto;
+      }
+      .activity-filters .search-field {
+        grid-column: auto;
+      }
+    }
+    @container (max-width: 700px) {
+      .activity-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 12px;
+      }
+      .activity-filters button {
+        grid-column: 1 / -1;
+      }
+      .page-heading {
+        flex-wrap: wrap;
+      }
+    }
+    @container (max-width: 360px) {
+      .activity-filters {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .activity-filters .search-field {
+        grid-column: auto;
+      }
+    }
+  `,
   imports: [FormsModule, RouterLink, StateComponent, PaginationComponent, ActivityListComponent],
   template: `<div class="page-heading">
       <div>
@@ -16,33 +158,46 @@ import { StateComponent, PaginationComponent, ActivityListComponent } from '../s
       </div>
       <a class="button primary" routerLink="/transactions/new">+ Add record</a>
     </div>
-    <div class="toolbar wrap">
-      <input
-        class="search"
-        [(ngModel)]="filters.search"
-        placeholder="Search activity…"
-        aria-label="Search activity"
-      /><select [(ngModel)]="filters.kind" aria-label="Activity type">
-        <option value="">Every type</option>
-        <option value="PERSONAL_EXPENSE">Personal expense</option>
-        <option value="MONEY_LENT">Money lent</option>
-        <option value="MONEY_BORROWED">Money borrowed</option>
-        <option value="SETTLEMENT">Settlement</option>
-        <option value="GROUP_EXPENSE">Group expense</option></select
-      ><select [(ngModel)]="filters.currency" aria-label="Currency">
-        <option value="">All currencies</option>
-        @for (c of currencies(); track c) {
-          <option [value]="c">{{ c }}</option>
-        }</select
-      ><select [(ngModel)]="filters.status" aria-label="Status">
-        <option value="">All statuses</option>
-        @for (s of statuses; track s) {
-          <option [value]="s">{{ s }}</option>
-        }</select
-      ><label class="inline-label">From<input type="date" [(ngModel)]="filters.from_date" /></label
-      ><label class="inline-label">To<input type="date" [(ngModel)]="filters.to_date" /></label
-      ><button class="primary" (click)="load(1)">Apply filters</button>
-    </div>
+    <details class="filter-disclosure">
+      <summary>
+        <span class="show-label">Show filters</span><span class="hide-label">Hide filters</span>
+      </summary>
+      <form class="activity-filters" (ngSubmit)="load(1)" aria-label="Activity filters">
+        <label class="search-field"
+          >Search
+          <input
+            name="search"
+            [(ngModel)]="filters.search"
+            placeholder="Search activity…"
+            aria-label="Search activity" /></label
+        ><label
+          >Type<select name="kind" [(ngModel)]="filters.kind">
+            <option value="">Every type</option>
+            <option value="PERSONAL_EXPENSE">Personal expense</option>
+            <option value="MONEY_LENT">Money lent</option>
+            <option value="MONEY_BORROWED">Money borrowed</option>
+            <option value="SETTLEMENT">Settlement</option>
+            <option value="GROUP_EXPENSE">Group expense</option>
+          </select></label
+        ><label
+          >Currency<select name="currency" [(ngModel)]="filters.currency">
+            <option value="">All currencies</option>
+            @for (c of currencies(); track c) {
+              <option [value]="c">{{ c }}</option>
+            }
+          </select></label
+        ><label
+          >Status<select name="status" [(ngModel)]="filters.status">
+            <option value="">All statuses</option>
+            @for (s of statuses; track s) {
+              <option [value]="s">{{ s }}</option>
+            }
+          </select></label
+        ><label>From<input name="from_date" type="date" [(ngModel)]="filters.from_date" /></label
+        ><label>To<input name="to_date" type="date" [(ngModel)]="filters.to_date" /></label
+        ><button class="primary" type="submit" [disabled]="loading()">Apply filters</button>
+      </form>
+    </details>
     @if (loading() || error()) {
       <app-state [loading]="loading()" [error]="error()" (retry)="load()" />
     } @else {

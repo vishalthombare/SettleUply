@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 // Bundle application TS only; Angular runs its real validators and DI in Node.
 const suites = [
   'auth',
+  'dashboard',
   'money',
   'repayments',
   'quick-actions',
