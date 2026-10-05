@@ -7,6 +7,89 @@ import { Preferences } from '../core/preferences';
   standalone: true,
   imports: [RouterLink, RouterLinkActive, RouterOutlet],
   styles: `
+    .topbar {
+      height: 68px;
+      gap: 12px;
+    }
+    .header-context {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+      margin-right: auto;
+    }
+    .header-context strong {
+      font-size: 14px;
+      font-weight: 650;
+    }
+    .header-context small {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .header-reminders {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: white;
+      font-size: 12px;
+      font-weight: 550;
+    }
+    .header-reminders:hover {
+      background: #edf3e5;
+    }
+    .header-reminders svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+    .topbar .desktop-add {
+      min-height: 40px;
+      padding: 8px 16px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .add-symbol {
+      font-size: 20px;
+      font-weight: 400;
+      line-height: 1;
+    }
+    .mobile-brand img {
+      width: 30px;
+      height: 30px;
+    }
+    .topbar a:focus-visible,
+    .topbar button:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 3px;
+    }
+    @media (max-width: 700px) {
+      .topbar {
+        height: 60px;
+        gap: 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      .header-context,
+      .topbar .desktop-add {
+        display: none;
+      }
+      .header-reminders {
+        width: 40px;
+        padding: 0;
+      }
+      .header-reminders span {
+        display: none;
+      }
+      .mobile-brand {
+        font-size: 20px;
+      }
+    }
     .mobile-brand .mobile-admin-brand {
       color: inherit;
     }
@@ -74,6 +157,7 @@ import { Preferences } from '../core/preferences';
     <div class="workspace">
       <header class="topbar">
         <a class="mobile-brand" [routerLink]="auth.homeUrl()">
+          <img src="/icon.svg" alt="" />
           @if (auth.isAdmin()) {
             <span class="mobile-admin-brand"
               >SettleUply<small>{{ auth.user()?.name }} · Admin</small></span
@@ -81,17 +165,48 @@ import { Preferences } from '../core/preferences';
           } @else {
             SettleUply
           }
-          <span>✳</span>
         </a>
         @if (auth.isAdmin()) {
-          <span class="topbar-note">Administrator space</span>
+          <div class="header-context">
+            <strong>{{ headerTitle }}</strong
+            ><small>Administrator space</small>
+          </div>
           <button class="secondary" [disabled]="signingOut()" (click)="logout()">
             {{ signingOut() ? 'Signing out…' : 'Sign out' }}
           </button>
         } @else {
-          <span class="topbar-note">A little clarity goes a long way.</span>
-          <a routerLink="/reminders" class="icon-button" aria-label="Reminders">◷</a>
-          <button class="primary desktop-add" (click)="actions.set(true)">+ Add new</button>
+          <div class="header-context">
+            <strong>{{ headerTitle }}</strong
+            ><small>Your personal space</small>
+          </div>
+          <a
+            routerLink="/reminders"
+            class="header-reminders"
+            aria-label="Reminders"
+            title="Reminders"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+              <path d="M10 21h4" />
+            </svg>
+            <span>Reminders</span>
+          </a>
+          <button
+            class="primary desktop-add"
+            aria-haspopup="dialog"
+            [attr.aria-expanded]="actions()"
+            (click)="actions.set(true)"
+          >
+            <span class="add-symbol" aria-hidden="true">+</span>Add new
+          </button>
         }
       </header>
       <main id="main"><router-outlet /></main>
@@ -161,6 +276,22 @@ export class Shell {
   openingAction = signal('');
   actionError = signal('');
   private router = inject(Router);
+
+  get headerTitle(): string {
+    const path = (this.router.url || '').split('?')[0];
+    const entries = [
+      ...this.links(),
+      { path: '/reminders', label: 'Reminders' },
+      { path: '/transactions', label: 'Transactions' },
+      { path: '/settlements', label: 'Settlements' },
+    ];
+    return (
+      entries
+        .sort((a, b) => b.path.length - a.path.length)
+        .find((link) => path === link.path || path.startsWith(link.path + '/'))?.label ||
+      (this.auth.isAdmin() ? 'Admin overview' : 'Overview')
+    );
+  }
 
   actionUrl(action: { path: string; query: object }) {
     return this.router.serializeUrl(

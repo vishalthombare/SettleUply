@@ -9,18 +9,188 @@ import { PasswordFieldComponent } from '../shared/password-field';
 
 @Component({
   standalone: true,
+  styles: `
+    :host {
+      display: block;
+      container-type: inline-size;
+    }
+    .page-heading {
+      margin-bottom: 22px;
+    }
+    .page-heading h1 {
+      font-size: 30px;
+      line-height: 1.2;
+      margin: 0;
+    }
+    .page-heading p {
+      margin-top: 8px;
+    }
+    .settings-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: 20px;
+    }
+    .settings-grid > div {
+      min-width: 0;
+    }
+    .form-panel {
+      padding: 22px;
+      border-radius: 14px;
+      max-width: none;
+      margin-bottom: 20px;
+      min-width: 0;
+    }
+    .form-panel h2 {
+      font-size: 17px;
+      margin: 0 0 18px;
+    }
+    .form-panel h3 {
+      font-size: 15px;
+      margin: 22px 0 6px;
+    }
+    .form-panel label {
+      margin-bottom: 14px;
+    }
+    .form-grid {
+      gap: 12px;
+    }
+    .form-panel input:not([type='checkbox']),
+    .form-panel select {
+      min-width: 0;
+      font-size: 13px;
+    }
+    .profile-identity {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding-bottom: 18px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .profile-identity > div {
+      min-width: 0;
+    }
+    .profile-identity strong,
+    .profile-identity small {
+      display: block;
+      overflow-wrap: anywhere;
+    }
+    .profile-identity small {
+      color: var(--muted);
+      margin-top: 4px;
+      font-size: 12px;
+    }
+    .security-help {
+      display: block;
+      line-height: 1.6;
+      font-size: 12px;
+    }
+    .notification-help {
+      font-size: 12px;
+      line-height: 1.5;
+      margin: 0 0 12px;
+    }
+    .preference-heading,
+    .preference-row {
+      grid-template-columns: minmax(0, 1fr) 48px 48px;
+      gap: 8px;
+      padding: 9px 0;
+    }
+    .preference-row input {
+      accent-color: #173f32;
+      cursor: pointer;
+    }
+    .preference-row strong {
+      font-weight: 500;
+    }
+    .preferences-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+    .preferences-actions a {
+      font-size: 12px;
+    }
+    .catalog-toolbar {
+      display: grid;
+      grid-template-columns: minmax(140px, 1fr) minmax(160px, 2fr) auto;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .catalog-toolbar input,
+    .catalog-toolbar select {
+      margin: 0;
+      width: 100%;
+    }
+    .catalog-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .catalog-list > div {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+    .catalog-list > div > span {
+      overflow-wrap: anywhere;
+    }
+    .catalog-list .pill {
+      font-size: 10px;
+      padding: 4px 8px;
+    }
+    @container (max-width: 850px) {
+      .settings-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+      }
+      .catalog-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @container (max-width: 500px) {
+      .form-panel {
+        padding: 16px;
+      }
+      .page-heading h1 {
+        font-size: 25px;
+      }
+      .form-grid,
+      .catalog-list,
+      .catalog-toolbar {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .preferences-actions {
+        align-items: stretch;
+        flex-direction: column;
+      }
+      .preferences-actions button {
+        width: 100%;
+      }
+    }
+  `,
   imports: [ReactiveFormsModule, FormsModule, RouterLink, PasswordFieldComponent],
   template: `<div class="page-heading">
       <div>
-        <span class="eyebrow">MAKE YOURSELF AT HOME</span>
-        <h1>Your space.</h1>
-        <p>The little details that make it yours.</p>
+        <h1>Your profile</h1>
+        <p>Manage your details, preferences, and security.</p>
       </div>
       <button class="secondary" (click)="logout()">Sign out ↗</button>
     </div>
     <div class="settings-grid">
       <div>
         <form class="panel form-panel" [formGroup]="profile" (ngSubmit)="saveProfile()">
+          <div class="profile-identity">
+            <span class="avatar">{{ auth.user()?.name?.slice(0, 1) }}</span>
+            <div>
+              <strong>{{ auth.user()?.name }}</strong
+              ><small>{{ auth.user()?.email }}</small>
+            </div>
+          </div>
           <h2>Personal information</h2>
           <label>Full name<input formControlName="name" /></label
           ><label>Email<input [value]="auth.user()?.email" disabled /></label
@@ -41,7 +211,7 @@ import { PasswordFieldComponent } from '../shared/password-field';
             [control]="security.controls.new_password"
             autocomplete="new-password"
           />
-          <small class="muted"
+          <small class="muted security-help"
             >10+ characters, uppercase, lowercase, and a number. Changing your password signs out
             all sessions.</small
           ><button class="secondary" [disabled]="busy() || security.invalid">
@@ -55,18 +225,23 @@ import { PasswordFieldComponent } from '../shared/password-field';
           <label
             >Default currency<select formControlName="default_currency">
               @for (c of currencies(); track c) {
-                <option [value]="c">{{ c }}</option>
+                <option [value]="c">{{ c === 'INR' ? 'INR — Indian rupee' : c }}</option>
               }
             </select></label
           ><label
-            >Timezone<input
-              formControlName="timezone"
-              list="timezones"
-              placeholder="Asia/Kuala_Lumpur" /><datalist id="timezones">
+            >Timezone<select formControlName="timezone">
               @for (z of zones; track z) {
-                <option [value]="z"></option>
-              }</datalist
-          ></label>
+                <option [value]="z">
+                  {{ z === 'Asia/Kolkata' ? 'India · IST (UTC+05:30)' : z.replaceAll('_', ' ') }}
+                </option>
+              }
+              @if (!zones.includes(settings.controls.timezone.value)) {
+                <option [value]="settings.controls.timezone.value">
+                  {{ settings.controls.timezone.value }}
+                </option>
+              }
+            </select></label
+          >
         </div>
         <label
           >Default reminder lead time (days)<input
@@ -75,8 +250,8 @@ import { PasswordFieldComponent } from '../shared/password-field';
             max="365"
             formControlName="default_reminder_days_before"
         /></label>
-        <h2>Stay in the loop</h2>
-        <p class="muted">
+        <h3>Notifications</h3>
+        <p class="muted notification-help">
           Choose your default notification preferences. Each transaction can override these.
         </p>
         <div class="preference-heading">
@@ -96,15 +271,17 @@ import { PasswordFieldComponent } from '../shared/password-field';
             />
           </div>
         }
-        <div class="form-actions">
-          <button class="primary" [disabled]="busy() || !ready()">Save preferences</button>
+        <div class="preferences-actions">
+          <a routerLink="/notifications">Notification history →</a>
+          <button class="primary" [disabled]="busy() || !ready() || settings.invalid">
+            Save preferences
+          </button>
         </div>
-        <a routerLink="/notifications">View notification history →</a>
       </form>
     </div>
     <section class="panel form-panel">
-      <h2>Your categories & payment methods</h2>
-      <div class="toolbar">
+      <h2>Categories & payment methods</h2>
+      <div class="catalog-toolbar">
         <select [(ngModel)]="catalogType" (change)="loadCatalog()" aria-label="Catalog type">
           <option value="categories">Categories</option>
           <option value="payment-methods">Payment methods</option></select
@@ -154,9 +331,9 @@ export class ProfilePage {
   catalogName = '';
   editingCatalog: number | null = null;
   zones = [
+    'Asia/Kolkata',
     'UTC',
     'Asia/Kuala_Lumpur',
-    'Asia/Kolkata',
     'Asia/Singapore',
     'Asia/Tokyo',
     'Europe/London',
@@ -178,8 +355,8 @@ export class ProfilePage {
     new_password: ['', Validators.required],
   });
   settings = this.fb.nonNullable.group({
-    default_currency: ['MYR'],
-    timezone: ['Asia/Kuala_Lumpur'],
+    default_currency: ['INR'],
+    timezone: ['Asia/Kolkata'],
     default_reminder_days_before: [3],
     email_transaction_notifications: [false],
     sms_transaction_notifications: [false],
@@ -196,7 +373,10 @@ export class ProfilePage {
   async load() {
     try {
       this.settings.patchValue(await this.prefs.load());
-      this.currencies.set(Object.keys(await this.api.get<Record<string, number>>('/currencies')));
+      const currencies = Object.keys(await this.api.get<Record<string, number>>('/currencies'));
+      this.currencies.set(
+        currencies.sort((a, b) => (a === 'INR' ? -1 : b === 'INR' ? 1 : a.localeCompare(b))),
+      );
       await this.loadCatalog();
       this.ready.set(true);
     } catch (e) {
