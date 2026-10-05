@@ -35,7 +35,7 @@ import {
     } @else {
       <section class="panel">
         @for (r of data()?.items; track r.id) {
-          <div class="record">
+          <div class="record reminder-record">
             <span class="record-icon">◷</span
             ><span class="record-main"
               ><strong

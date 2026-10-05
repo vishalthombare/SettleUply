@@ -3,7 +3,12 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
 import { Page, Activity } from '../core/models';
-import { StateComponent, PaginationComponent, ActivityListComponent } from '../shared/ui';
+import {
+  StateComponent,
+  PaginationComponent,
+  ActivityListComponent,
+  PrettyPipe,
+} from '../shared/ui';
 
 @Component({
   standalone: true,
@@ -30,6 +35,15 @@ import { StateComponent, PaginationComponent, ActivityListComponent } from '../s
     }
     .page-heading > .button {
       flex-shrink: 0;
+    }
+    .active-filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--muted);
     }
     .filter-disclosure {
       margin-bottom: 16px;
@@ -149,7 +163,14 @@ import { StateComponent, PaginationComponent, ActivityListComponent } from '../s
       }
     }
   `,
-  imports: [FormsModule, RouterLink, StateComponent, PaginationComponent, ActivityListComponent],
+  imports: [
+    FormsModule,
+    RouterLink,
+    StateComponent,
+    PaginationComponent,
+    ActivityListComponent,
+    PrettyPipe,
+  ],
   template: `<div class="page-heading">
       <div>
         <span class="eyebrow">EVERY LITTLE RECORD</span>
@@ -158,11 +179,22 @@ import { StateComponent, PaginationComponent, ActivityListComponent } from '../s
       </div>
       <a class="button primary" routerLink="/transactions/new">+ Add record</a>
     </div>
+    @if (activeFilterCount()) {
+      <div class="active-filter-bar" role="status">
+        <span
+          >{{ activeFilterCount() }} active
+          {{ activeFilterCount() === 1 ? 'filter' : 'filters' }}</span
+        >
+        <button class="text-button" [disabled]="loading()" (click)="clearFilters()">
+          Clear filters
+        </button>
+      </div>
+    }
     <details class="filter-disclosure">
       <summary>
         <span class="show-label">Show filters</span><span class="hide-label">Hide filters</span>
       </summary>
-      <form class="activity-filters" (ngSubmit)="load(1)" aria-label="Activity filters">
+      <form class="activity-filters" (ngSubmit)="applyFilters()" aria-label="Activity filters">
         <label class="search-field"
           >Search
           <input
@@ -190,7 +222,7 @@ import { StateComponent, PaginationComponent, ActivityListComponent } from '../s
           >Status<select name="status" [(ngModel)]="filters.status">
             <option value="">All statuses</option>
             @for (s of statuses; track s) {
-              <option [value]="s">{{ s }}</option>
+              <option [value]="s">{{ s | pretty }}</option>
             }
           </select></label
         ><label>From<input name="from_date" type="date" [(ngModel)]="filters.from_date" /></label
@@ -218,6 +250,16 @@ export class ActivityPage {
   currencies = signal<string[]>([]);
   statuses = ['OPEN', 'PARTIALLY_SETTLED', 'SETTLED', 'OVERDUE', 'CANCELLED'];
   filters = { search: '', kind: '', currency: '', status: '', from_date: '', to_date: '' };
+  appliedFilters = { ...this.filters };
+  activeFilterCount = signal(0);
+  async applyFilters() {
+    this.appliedFilters = { ...this.filters, search: this.filters.search.trim() };
+    await this.load(1);
+  }
+  async clearFilters() {
+    this.filters = { search: '', kind: '', currency: '', status: '', from_date: '', to_date: '' };
+    await this.applyFilters();
+  }
   constructor() {
     void this.load();
     void this.api
@@ -229,7 +271,8 @@ export class ActivityPage {
     this.loading.set(true);
     this.error.set('');
     try {
-      this.data.set(await this.api.get('/activity', { page, ...this.filters }));
+      this.data.set(await this.api.get('/activity', { page, ...this.appliedFilters }));
+      this.activeFilterCount.set(Object.values(this.appliedFilters).filter(Boolean).length);
     } catch (e) {
       this.error.set(errorMessage(e));
     } finally {

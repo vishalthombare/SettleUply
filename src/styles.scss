@@ -2256,3 +2256,62 @@ input[type='date'] {
     gap: 10px;
   }
 }
+
+// Keep user-entered names and amounts inside cards at narrow widths.
+.page-heading > div,
+.identity-heading > div,
+.person-card,
+.group-card {
+  min-width: 0;
+}
+.page-heading h1,
+.person-card h2,
+.group-card h2 {
+  overflow-wrap: anywhere;
+}
+.person-balances > div {
+  flex-wrap: wrap;
+}
+.person-balances strong {
+  margin-left: auto;
+  overflow-wrap: anywhere;
+}
+.record-end {
+  min-width: 0;
+  max-width: 48%;
+  overflow-wrap: anywhere;
+}
+.pagination {
+  flex-wrap: wrap;
+}
+.people-grid > app-state,
+.groups-grid > app-state {
+  grid-column: 1 / -1;
+}
+@media (max-width: 500px) {
+  .reminder-record {
+    flex-wrap: wrap;
+  }
+  .reminder-record .record-main {
+    flex-basis: calc(100% - 50px);
+  }
+  .reminder-record > .pill {
+    margin-left: 46px;
+  }
+  .reminder-record .text-button {
+    min-height: 40px;
+  }
+  .due-item {
+    flex-wrap: wrap;
+  }
+  .due-item > div {
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  .due-item > strong {
+    max-width: 100%;
+    margin-left: auto;
+    overflow-wrap: anywhere;
+  }
+}
