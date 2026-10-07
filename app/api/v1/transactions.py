@@ -44,7 +44,7 @@ async def remove(resource_id: int, db: DB, user: CurrentUser):
 async def settle(resource_id: int, data: SettlementInput, db: DB, user: CurrentUser, tasks: BackgroundTasks):
     result = await SettlementService(db).create(user.id, resource_id, data)
     transaction = await TransactionService(db).details(user.id, resource_id)
-    tasks.add_task(financial_notification, user_id=user.id, kind='SETTLEMENT', contact_id=transaction['contact_id'], transaction_id=resource_id)
+    tasks.add_task(financial_notification, user_id=user.id, kind='SETTLEMENT', contact_id=transaction['contact_id'], transaction_id=resource_id, settlement_id=result.id)
     return ok(result, 'Settlement recorded')
 
 

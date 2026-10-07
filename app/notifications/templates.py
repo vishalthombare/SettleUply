@@ -166,3 +166,35 @@ def shared_reminder_email(*, statement, link, hours):
     content += f'<p style="margin:24px 0"><a href="{escape(link, quote=True)}" style="display:inline-block;padding:14px 22px;border-radius:8px;background:#183f33;color:white;text-decoration:none;font-weight:bold">View Full History</a></p>'
     return EmailContent('SettleUply payment reminder', '\n\n'.join(lines) + '\n\nView Full History: ' + link,
                         _layout(title='Payment reminder', preheader='Your shared transaction statement', eyebrow='SECURE STATEMENT', content=content))
+
+
+def financial_record_email(*, name, message, record_type, amount, currency, date, purpose, recorded_by, login_url, recent_history=(), share_url=None, share_hours=None):
+    from app.schemas.inputs import CURRENCY_DIGITS
+    formatted = f'{currency} {amount:,.{CURRENCY_DIGITS.get(currency, 2)}f}'
+    greeting = f'Hi {name.strip()},' if name and name.strip() else 'Hello,'
+    details = [('Type', record_type), ('Amount', formatted), ('Date', date.strftime('%d %b %Y')),
+               ('Purpose', purpose or 'Not specified'), ('Recorded by', recorded_by)]
+    rows = ''.join(f'<tr><td style="padding:10px 12px;color:#68786f;font-size:13px;vertical-align:top">{escape(label)}</td>'
+                   f'<td style="padding:10px 12px;color:#1c3029;font-size:14px;font-weight:600;overflow-wrap:anywhere">{escape(value)}</td></tr>'
+                   for label, value in details)
+    content = _paragraph(greeting) + _paragraph(message)
+    content += f'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f6f7f2;border:1px solid #e1e7dd;border-radius:10px;margin:20px 0">{rows}</table>'
+    history_lines = []
+    if recent_history:
+        content += _paragraph('Recent shared transactions')
+        for item in recent_history:
+            line = f'{item.date:%d %b %Y} · {item.kind} · {item.currency} {item.amount:,.{CURRENCY_DIGITS.get(item.currency, 2)}f} · {item.purpose}'
+            history_lines.append(line)
+            content += _paragraph(line)
+    share_text = ''
+    if share_url:
+        share_text = f'View shared history: {share_url}\nNo account or login needed. Verify your email with an OTP to view only this shared history. Link expires in {share_hours} hours.'
+        content += f'<p style="margin:24px 0"><a href="{escape(share_url, quote=True)}" style="display:inline-block;padding:14px 22px;border-radius:8px;background:#183f33;color:#fff;text-decoration:none;font-weight:bold">View shared history</a></p>'
+        content += _paragraph(f'No account or login needed. Verify your email with an OTP to view only this shared history. Link expires in {share_hours} hours.', muted=True)
+    content += f'<p style="margin:24px 0"><a href="{escape(login_url, quote=True)}" style="display:inline-block;padding:14px 22px;border-radius:8px;background:#183f33;color:#ffffff;text-decoration:none;font-weight:bold">Log in to SettleUply</a></p>'
+    note = 'Sign in to your own SettleUply account. This email does not grant access to another person’s records.'
+    content += _paragraph(note, muted=True)
+    text = '\n\n'.join([greeting, message, *[f'{label}: {value}' for label, value in details],
+                        *history_lines, share_text, f'Log in to SettleUply: {login_url}', note])
+    return EmailContent(f'SettleUply · {record_type} · {formatted}', text,
+                        _layout(title=record_type, preheader=message, eyebrow='Transaction details', content=content))

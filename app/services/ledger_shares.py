@@ -89,26 +89,33 @@ class LedgerShareService(Repository):
         if recent or daily >= 20:
             raise AppError(429, 'Please wait before sending another reminder (one per minute, up to 20 per day).')
         statement = await self.statement(owner_id, contact_id, 1, 5)
+        share, link = await self.create_link(owner_id, contact_id, email)
+        content = shared_reminder_email(statement=statement, link=link, hours=self.config.ledger_share_expire_hours)
+        log = await self.notifications.deliver(owner_id, 'EMAIL', email, 'PAYMENT_REMINDER',
+                                               'Secure contact statement reminder. Link omitted for privacy.', content=content, contact_id=contact_id)
+        await self.finish_delivery(share.id, log.status)
+        if log.status != NotificationStatus.SENT:
+            raise AppError(503, 'The reminder email could not be sent. Please try again later.')
+        return self.owner_view(share)
+
+    async def create_link(self, owner_id, contact_id, email):
         raw = secrets.token_urlsafe(48)
         share = LedgerShare(owner_user_id=owner_id, contact_id=contact_id, recipient_email=email,
                             share_token_hash=token_hash(raw), expires_at=utcnow() + timedelta(hours=self.config.ledger_share_expire_hours), is_active=False)
         self.db.add(share)
         await self.db.commit()
-        content = shared_reminder_email(statement=statement, link=f'{self.config.frontend_url.rstrip("/")}/share/{raw}', hours=self.config.ledger_share_expire_hours)
-        log = await self.notifications.deliver(owner_id, 'EMAIL', email, 'PAYMENT_REMINDER',
-                                               'Secure contact statement reminder. Link omitted for privacy.', content=content, contact_id=contact_id)
+        return share, f'{self.config.frontend_url.rstrip("/")}/share/{raw}'
+
+    async def finish_delivery(self, share_id, status):
         # Re-lock after external I/O; never reactivate a concurrently revoked share.
-        share = await self.db.scalar(select(LedgerShare).where(LedgerShare.id == share.id).with_for_update().execution_options(populate_existing=True))
-        share.delivery_status = log.status.value
-        if log.status == NotificationStatus.SENT and share.revoked_at is None:
+        share = await self.db.scalar(select(LedgerShare).where(LedgerShare.id == share_id).with_for_update().execution_options(populate_existing=True))
+        share.delivery_status = status.value
+        if status == NotificationStatus.SENT and share.revoked_at is None:
             share.is_active = True
         else:
             share.is_active = False
             share.revoked_at = share.revoked_at or utcnow()
         await self.db.commit()
-        if log.status != NotificationStatus.SENT:
-            raise AppError(503, 'The reminder email could not be sent. Please try again later.')
-        return self.owner_view(share)
 
     async def validate(self, *, raw=None, share_id=None, lock=False):
         query = select(LedgerShare)
