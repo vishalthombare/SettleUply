@@ -36,7 +36,9 @@ import { MoneyPipe } from './ui';
             </div>
           } @empty {
             <strong class="net-empty amount-zero">0</strong>
-            <span class="net-status">No outstanding loans</span>
+            <span class="net-status">{{
+              hasCurrencies() ? 'Balanced overall' : 'No outstanding loans'
+            }}</span>
           }
         </div>
       }
@@ -46,8 +48,10 @@ import { MoneyPipe } from './ui';
 })
 export class NetBalanceComponent {
   values = input<Balances>();
+  protected hasCurrencies = computed(() => Object.keys(this.values() ?? {}).length > 0);
   protected entries = computed(() =>
     Object.entries(this.values() ?? {})
+      .filter(([, amount]) => moneySign(amount) !== 0)
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([currency, amount]) => ({ currency, amount, sign: moneySign(amount) })),
   );
