@@ -1,5 +1,5 @@
 import logging
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Depends
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -7,12 +7,13 @@ from starlette.exceptions import HTTPException
 from sqlalchemy.exc import IntegrityError, DBAPIError
 from app.core.config import get_settings
 from app.exceptions import AppError
+from app.api.rbac import enforce_roles
 from app.api.v1 import auth, users, catalogs, transactions, groups, overview, ledger_shares
 
 app = FastAPI(title='SettleUply API', version='1.0.0', description='Private multi-currency ledgers, settlements and shared group expenses.')
 app.add_middleware(CORSMiddleware, allow_origins=[get_settings().frontend_url.rstrip('/')], allow_credentials=True, allow_methods=['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'], allow_headers=['Authorization', 'Content-Type', 'X-Application-Type'])
 for module in [auth, users, catalogs, transactions, groups, overview, ledger_shares]:
-    app.include_router(module.router, prefix='/api/v1')
+    app.include_router(module.router, prefix='/api/v1', dependencies=[Depends(enforce_roles)])
 
 
 def failure(status, message, errors=None):

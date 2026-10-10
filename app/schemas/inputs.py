@@ -198,3 +198,7 @@ class ReminderInput(Input):
 class PageParams(Input):
     page: int = Field(1, ge=1)
     page_size: int = Field(20, ge=1, le=100)
+
+
+class AdminPageParams(PageParams):
+    page_size: int = Field(5, ge=1, le=5)

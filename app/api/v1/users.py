@@ -1,7 +1,7 @@
 from typing import Annotated
 from fastapi import APIRouter, Query, Depends
 from app.api.dependencies import DB, CurrentUser, AdminUser
-from app.schemas.inputs import ProfileUpdate, SettingsUpdate, PageParams, LoginSettingsUpdate
+from app.schemas.inputs import ProfileUpdate, SettingsUpdate, AdminPageParams, LoginSettingsUpdate
 from app.models.enums import UserStatus
 from app.services.users import UserService
 from app.utils.serialization import ok
@@ -35,12 +35,12 @@ async def stats(db: DB, user: AdminUser):
 
 
 @router.get('/admin/users', tags=['admin'])
-async def users(db: DB, user: AdminUser, pagination: Annotated[PageParams, Depends()], search: str | None = None, status: UserStatus | None = None):
+async def users(db: DB, user: AdminUser, pagination: Annotated[AdminPageParams, Depends()], search: str | None = None, status: UserStatus | None = None):
     return ok(await UserService(db).list_users(pagination.page, pagination.page_size, search, status))
 
 
 @router.get('/admin/users/pending', tags=['admin'])
-async def pending(db: DB, user: AdminUser, pagination: Annotated[PageParams, Depends()]):
+async def pending(db: DB, user: AdminUser, pagination: Annotated[AdminPageParams, Depends()]):
     return ok(await UserService(db).list_users(pagination.page, pagination.page_size, status=UserStatus.PENDING_APPROVAL))
 
 
