@@ -245,6 +245,7 @@ export class AdminPage {
         this.api.get<Record<string, number>>('/admin'),
         this.api.get<Page<User>>('/admin/users', {
           page,
+          page_size: 5,
           search: this.search,
           status: this.status,
         }),
