@@ -217,7 +217,7 @@ export class AuthPage implements OnDestroy {
     }
     return (
       {
-        login: 'Enter your email and password. We’ll email you a code to finish signing in.',
+        login: 'Enter your email and password to sign in.',
         register: 'Create your account. Verify your email. Get approved.',
         verify: 'Enter the six-digit code sent to your email.',
         forgot: 'We’ll send a code to reset your password.',
@@ -229,7 +229,7 @@ export class AuthPage implements OnDestroy {
     if (this.loginChallenge()) return 'Verify and sign in';
     return (
       {
-        login: 'Send sign-in code',
+        login: 'Sign in',
         register: 'Create account',
         verify: 'Verify email',
         forgot: 'Send reset code',
@@ -254,6 +254,11 @@ export class AuthPage implements OnDestroy {
         if (!challenge) {
           const next = await this.auth.login({ email: v.email, password: v.password });
           if (version !== this.requestVersion) return;
+          if (!next) {
+            this.form.controls.password.reset('');
+            await this.navigateAfterLogin();
+            return;
+          }
           // Keep the challenge only in memory and discard the password after the first step.
           this.form.controls.password.clearValidators();
           this.form.controls.password.reset('');
@@ -271,14 +276,7 @@ export class AuthPage implements OnDestroy {
         if (version !== this.requestVersion) return;
         this.loginChallenge.set(null);
         this.stopResendCountdown();
-        const target = this.route.snapshot.queryParamMap.get('returnUrl');
-        await this.router.navigateByUrl(
-          this.auth.isAdmin()
-            ? this.auth.homeUrl()
-            : target?.startsWith('/') && !target.startsWith('//')
-              ? target
-              : this.auth.homeUrl(),
-        );
+        await this.navigateAfterLogin();
       } else if (this.mode === 'register') {
         await this.api.send('POST', '/auth/register', {
           name: v.name,
@@ -307,6 +305,16 @@ export class AuthPage implements OnDestroy {
     } finally {
       if (version === this.requestVersion) this.busy.set(false);
     }
+  }
+  private async navigateAfterLogin() {
+    const target = this.route.snapshot.queryParamMap.get('returnUrl');
+    await this.router.navigateByUrl(
+      this.auth.isAdmin()
+        ? this.auth.homeUrl()
+        : target?.startsWith('/') && !target.startsWith('//')
+          ? target
+          : this.auth.homeUrl(),
+    );
   }
   backToLogin() {
     this.requestVersion++;

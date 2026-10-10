@@ -636,3 +636,16 @@ test('regular shell retains personal navigation and loads preferences', async ()
   assert.equal(preferenceLoads, 1);
   assert.equal(auth.homeUrl(), '/dashboard');
 });
+
+test('password-only login accepts the session and navigates without an OTP step', async () => {
+  const component = page('login');
+  component.form.patchValue({ email: user.email, password: 'Password123' });
+  const pending = component.submit();
+  respond(0, { access_token: 'direct-access', user });
+  await pending;
+  assert.equal(auth.token(), 'direct-access');
+  assert.equal(component.loginChallenge(), null);
+  assert.equal(component.form.controls.password.value, '');
+  assert.equal(requests.length, 1);
+  assert.ok(routes.includes('/dashboard'));
+});

@@ -2315,3 +2315,45 @@ input[type='date'] {
     overflow-wrap: anywhere;
   }
 }
+
+.admin-access-dialog {
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 28px;
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  background: var(--paper);
+  color: inherit;
+  box-shadow: 0 24px 80px #13231b40;
+  &::backdrop {
+    background: #13231bb8;
+    backdrop-filter: blur(4px);
+  }
+  .section-heading {
+    padding: 0;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  h2 {
+    margin: 8px 0 20px;
+  }
+  .admin-person {
+    display: grid;
+    gap: 8px;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow-wrap: anywhere;
+  }
+  .pill {
+    justify-self: start;
+  }
+  .admin-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 24px;
+    flex-wrap: wrap;
+  }
+}

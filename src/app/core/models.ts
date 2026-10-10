@@ -17,6 +17,7 @@ export interface User {
   email: string;
   phone: string | null;
   role: 'ADMIN' | 'USER';
+  login_otp_required?: boolean;
   status: string;
   created_at: string;
 }

@@ -51,15 +51,24 @@ export class Auth {
     this.token.set(data.access_token);
     this.user.set(data.user);
   }
-  async login(body: { email: string; password: string }): Promise<LoginChallenge> {
+  async login(body: { email: string; password: string }): Promise<LoginChallenge | null> {
     this.clear();
     const version = this.sessionVersion;
     const result = await firstValueFrom(
-      this.http.post<Envelope<LoginChallenge>>(environment.API_BASE_URL + '/auth/login', body, {
-        withCredentials: true,
-      }),
+      this.http.post<Envelope<LoginChallenge | Tokens>>(
+        environment.API_BASE_URL + '/auth/login',
+        body,
+        {
+          withCredentials: true,
+        },
+      ),
     );
     if (version !== this.sessionVersion) throw new Error('This sign-in attempt was canceled.');
+    if ('access_token' in result.data) {
+      this.sessionVersion++;
+      this.accept(result.data);
+      return null;
+    }
     this.pendingLoginToken = result.data.challenge_token;
     return result.data;
   }
