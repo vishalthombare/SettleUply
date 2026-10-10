@@ -55,6 +55,10 @@ class Register(Input):
     password: Password
 
 
+class LoginSettingsUpdate(Input):
+    login_otp_required: bool = Field(strict=True)
+
+
 class Login(Input):
     email: EmailStr
     password: str = Field(max_length=128)

@@ -129,6 +129,11 @@ class AuthService:
             raise AppError(401, 'Invalid email or password')
         self.require_active_login(user)
         set_audit_actor(self.db, user.id)
+        if not user.login_otp_required:
+            user.last_login_at = utcnow()
+            result = await self.new_session(user, request)
+            await self.db.commit()
+            return result
         return await self.issue_otp(user, OTPPurpose.LOGIN)
 
     async def login_challenge(self, challenge_token):

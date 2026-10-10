@@ -19,6 +19,7 @@ class User(IdentityMixin, AuditMixin, Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[Role] = mapped_column(enum_type(Role), default=Role.USER)
     status: Mapped[UserStatus] = mapped_column(enum_type(UserStatus), default=UserStatus.PENDING_VERIFICATION, index=True)
+    login_otp_required: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true", nullable=False)
     email_verified: Mapped[bool] = mapped_column(default=False)
     approved_by: Mapped[Optional[int]] = mapped_column(ID_TYPE, ForeignKey('users.id'))
     approved_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))

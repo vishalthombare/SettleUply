@@ -33,8 +33,12 @@ async def resend(data: EmailInput, db: DB):
 
 
 @router.post('/login')
-async def login(data: Login, db: DB):
-    result = await AuthService(db).login(data)
+async def login(data: Login, request: Request, response: Response, db: DB):
+    result = await AuthService(db).login(data, request)
+    if isinstance(result, tuple):
+        tokens, raw = result
+        cookie(response, raw)
+        return ok(tokens)
     return ok(result, message='Enter the sign-in code sent to your email')
 
 

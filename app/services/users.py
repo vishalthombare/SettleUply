@@ -41,6 +41,18 @@ class UserService(Repository):
         counts = dict((await self.db.execute(select(User.status, func.count()).group_by(User.status))).all())
         return {'total': sum(counts.values()), **{status.value: counts.get(status, 0) for status in UserStatus}}
 
+    async def login_settings(self, admin, user_id, required):
+        user = await self.db.scalar(select(User).where(User.id == user_id).with_for_update())
+        if user is None:
+            raise AppError(404, 'User not found')
+        if user.id == admin.id or user.role == Role.ADMIN:
+            raise AppError(409, 'Administrator accounts must be managed through the CLI')
+        if user.login_otp_required != required:
+            user.login_otp_required = required
+            await AuthService(self.db).revoke_all(user.id)
+        await self.db.commit()
+        return user
+
     async def transition(self, admin, user_id, action):
         user = await self.db.scalar(select(User).where(User.id == user_id).with_for_update())
         if not user:

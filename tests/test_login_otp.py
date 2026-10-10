@@ -287,3 +287,29 @@ async def test_unknown_challenge_never_sends_email_or_creates_session(db, login_
     assert response.status_code == 400
     assert not login_mail.messages
     assert await db.scalar(select(func.count()).select_from(UserSession)) == 0
+
+
+async def test_password_only_api_sets_cookie_without_email(db, login_client, login_mail):
+    user = await db.get(User, 1)
+    user.login_otp_required = False
+    await db.commit()
+    response = await login_client.post('/api/v1/auth/login', json={
+        'email': user.email, 'password': 'Password123',
+    })
+    assert response.status_code == 200
+    assert response.json()['data']['access_token']
+    assert 'challenge_token' not in response.json()['data']
+    assert 'httponly' in response.headers['set-cookie'].lower()
+    assert login_client.cookies.get('settleuply_refresh')
+    assert not login_mail.messages
+
+
+async def test_regular_user_cannot_change_login_policy(db, login_client):
+    user = await db.get(User, 1)
+    user.login_otp_required = False
+    await db.commit()
+    tokens = await start_login(login_client)
+    response = await login_client.patch('/api/v1/admin/users/2/login-settings',
+        json={'login_otp_required': False}, headers={'Authorization': f"Bearer {tokens['access_token']}"})
+    assert response.status_code == 403
+    assert (await db.get(User, 2)).login_otp_required is True
