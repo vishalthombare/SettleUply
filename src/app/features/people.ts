@@ -221,12 +221,12 @@ export class PersonPage {
       <div class="form-grid">
         <label>Email<input type="email" formControlName="email" /></label
         ><label>Phone<input type="tel" formControlName="phone" /></label
-        ><label>Country code<input formControlName="country_code" placeholder="+60" /></label
+        ><label>Country code<input formControlName="country_code" placeholder="+91" /></label
         ><label
           >Preferred currency<select formControlName="preferred_currency">
             <option value="">Use my default</option>
             @for (c of currencies(); track c) {
-              <option [value]="c">{{ c }}</option>
+              <option [value]="c">{{ c === 'INR' ? 'INR — Indian Rupee (₹)' : c }}</option>
             }
           </select></label
         >
@@ -259,8 +259,8 @@ export class ContactForm {
     name: ['', Validators.required],
     email: ['', Validators.email],
     phone: [''],
-    country_code: [''],
-    preferred_currency: [''],
+    country_code: ['+91'],
+    preferred_currency: ['INR'],
     notes: [''],
     is_active: [true],
   });
