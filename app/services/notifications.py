@@ -6,7 +6,7 @@ from app.db.base import utcnow
 from app.models import NotificationLog, UserSettings, Contact, User, GroupMember, Group, Transaction, TransactionSettlement
 from app.models.enums import Channel, NotificationStatus, UserStatus
 from app.notifications.providers import NoopProvider, get_email_service
-from app.notifications.templates import notification_email, financial_record_email
+from app.notifications.templates import notification_email, financial_record_email, account_approved_email
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +40,16 @@ class NotificationService:
             logger.error('Notification delivery failed')
         await self.db.commit()
         return log
+
+    async def account_approved(self, user_id):
+        user = await self.db.get(User, user_id)
+        if user is None or user.status != UserStatus.ACTIVE or not user.email_verified:
+            return
+        content = account_approved_email(name=user.name,
+            login_url=get_settings().frontend_url.rstrip('/') + '/auth/login',
+            login_otp_required=user.login_otp_required)
+        return await self.deliver(user.id, 'EMAIL', user.email, 'ACCOUNT_APPROVED',
+            'Your SettleUply account has been approved and is ready to use.', content=content)
 
     async def financial(self, user_id, kind, contact_id=None, transaction_id=None, group_id=None, email_override=None, sms_override=None, settlement_id=None):
         if kind == 'GROUP' and group_id:
@@ -114,3 +124,12 @@ async def financial_notification(**kwargs):
             await NotificationService(db).financial(**kwargs)
     except Exception:
         logger.exception('Background notification failed; financial record remains saved')
+
+
+async def account_approved_notification(user_id):
+    # Approval is already committed; delivery failure must not undo account activation.
+    try:
+        async with SessionLocal() as db:
+            await NotificationService(db).account_approved(user_id)
+    except Exception:
+        logger.exception('Approval email failed; account remains approved')

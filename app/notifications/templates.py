@@ -198,3 +198,31 @@ def financial_record_email(*, name, message, record_type, amount, currency, date
                         *history_lines, share_text, f'Log in to SettleUply: {login_url}', note])
     return EmailContent(f'SettleUply · {record_type} · {formatted}', text,
                         _layout(title=record_type, preheader=message, eyebrow='Transaction details', content=content))
+
+
+def account_approved_email(*, name: str, login_url: str, login_otp_required: bool) -> EmailContent:
+    title = 'Your account is ready!'
+    greeting = f'Hi {name.strip()},' if name.strip() else 'Hello,'
+    welcome = 'Good news—your SettleUply account has been approved. You can now start keeping your money and shared balances organised.'
+    features = [
+        'Track personal expenses and see where your money goes.',
+        'Record money lent or borrowed and see what each person owes.',
+        'Add repayments and keep outstanding balances up to date.',
+        'Split group expenses and manage shared costs.',
+        'Set reminders and share a read-only statement securely by email.',
+    ]
+    signin = 'Log in with the email address and password you used to register.'
+    if login_otp_required:
+        signin += ' We’ll then email you a one-time code to complete sign-in.'
+    first_step = 'A simple first step: add a person or record your first expense from “Add new”.'
+    content = _paragraph(greeting) + _paragraph(welcome)
+    content += _paragraph('Here’s what you can do:')
+    content += '<ul style="margin:0 0 22px;padding-left:22px;color:#344d42;font-size:14px;line-height:1.7">'
+    content += ''.join(f'<li style="margin-bottom:8px">{escape(feature)}</li>' for feature in features) + '</ul>'
+    content += _paragraph(signin)
+    content += f'<p style="margin:24px 0"><a href="{escape(login_url, quote=True)}" style="display:inline-block;padding:14px 22px;border-radius:8px;background:#183f33;color:#ffffff;text-decoration:none;font-weight:bold">Log in to SettleUply</a></p>'
+    content += _paragraph(first_step, muted=True)
+    text = '\n\n'.join([greeting, welcome, 'Here’s what you can do:', *features, signin,
+                         f'Log in to SettleUply: {login_url}', first_step, 'Take care,\nThe SettleUply team'])
+    return EmailContent('You’re approved! Welcome to SettleUply', text,
+                        _layout(title=title, preheader='Your account is approved and ready to use.', eyebrow='Welcome aboard', content=content))

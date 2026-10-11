@@ -1,9 +1,10 @@
 from typing import Annotated
-from fastapi import APIRouter, Query, Depends
+from fastapi import APIRouter, Query, Depends, BackgroundTasks
 from app.api.dependencies import DB, CurrentUser, AdminUser
 from app.schemas.inputs import ProfileUpdate, SettingsUpdate, AdminPageParams, LoginSettingsUpdate
 from app.models.enums import UserStatus
 from app.services.users import UserService
+from app.services.notifications import account_approved_notification
 from app.utils.serialization import ok
 
 router = APIRouter(tags=['users'])
@@ -55,8 +56,11 @@ async def login_settings(user_id: int, data: LoginSettingsUpdate, db: DB, user: 
 
 
 def action_route(action):
-    async def endpoint(user_id: int, db: DB, user: AdminUser):
-        return ok(await UserService(db).transition(user, user_id, action))
+    async def endpoint(user_id: int, db: DB, user: AdminUser, tasks: BackgroundTasks):
+        result = await UserService(db).transition(user, user_id, action)
+        if action == 'approve':
+            tasks.add_task(account_approved_notification, result.id)
+        return ok(result)
     router.add_api_route(f'/admin/users/{{user_id}}/{action}', endpoint, methods=['POST'], tags=['admin'], name=f'{action}_user')
 
 
