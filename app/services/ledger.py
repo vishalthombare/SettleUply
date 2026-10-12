@@ -38,4 +38,5 @@ class LedgerService(Repository):
 
     async def contact(self, user_id, contact_id, page, page_size):
         contact = await self.owned(Contact, contact_id, user_id)
-        return {'contact': contact, **await BalanceCalculationService(self.db).totals(user_id, contact_id), 'history': await self.activity(user_id, page, page_size, contact_id)}
+        from app.services.catalogs import ContactService
+        return {'contact': await ContactService(self.db).describe(contact), **await BalanceCalculationService(self.db).totals(user_id, contact_id), 'history': await self.activity(user_id, page, page_size, contact_id)}

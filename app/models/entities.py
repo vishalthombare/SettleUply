@@ -95,6 +95,8 @@ class Contact(IdentityMixin, AuditMixin, Base):
     country_code: Mapped[Optional[str]] = mapped_column(String(5))
     preferred_currency: Mapped[Optional[str]] = mapped_column(String(3))
     notes: Mapped[Optional[str]] = mapped_column(Text)
+    is_favourite: Mapped[bool] = mapped_column(Boolean, default=False, server_default='false', nullable=False)
+    last_invited_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     linked_user_id: Mapped[Optional[int]] = mapped_column(ID_TYPE, ForeignKey('users.id'))
     is_active: Mapped[bool] = mapped_column(default=True)
     owner: Mapped[User] = relationship(foreign_keys=[user_id], lazy='raise')

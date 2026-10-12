@@ -20,6 +20,8 @@ class UserService(Repository):
 
     async def profile(self, user, data):
         user.name, user.phone = data.name, data.phone
+        from app.services.contact_identity import sync_registered_contacts
+        await sync_registered_contacts(self.db, user)
         await self.db.commit()
         return user
 
@@ -68,5 +70,7 @@ class UserService(Repository):
             user.approved_by, user.approved_at = admin.id, utcnow()
         else:
             await AuthService(self.db).revoke_all(user.id)
+        from app.services.contact_identity import sync_registered_contacts
+        await sync_registered_contacts(self.db, user)
         await self.db.commit()
         return user

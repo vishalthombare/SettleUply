@@ -108,7 +108,12 @@ class SettingsUpdate(Input):
     default_reminder_days_before: Optional[int] = Field(None, ge=0, le=365)
 
 
+class FavouriteInput(Input):
+    is_favourite: bool
+
+
 class ContactInput(Input):
+    is_favourite: bool = False
     name: Name
     email: Optional[EmailStr] = None
     phone: Optional[str] = Field(None, max_length=30)

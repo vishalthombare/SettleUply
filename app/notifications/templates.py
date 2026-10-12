@@ -226,3 +226,14 @@ def account_approved_email(*, name: str, login_url: str, login_otp_required: boo
                          f'Log in to SettleUply: {login_url}', first_step, 'Take care,\nThe SettleUply team'])
     return EmailContent('You’re approved! Welcome to SettleUply', text,
                         _layout(title=title, preheader='Your account is approved and ready to use.', eyebrow='Welcome aboard', content=content))
+
+
+def contact_invitation_email(*, name, sender, register_url):
+    greeting = f'Hi {name},'
+    message = f'{sender} has invited you to join SettleUply to keep track of expenses, money lent or borrowed, and repayments.'
+    note = 'Create an account with this email address, verify it, and wait for administrator approval. Joining does not automatically share or copy anyone’s private transactions.'
+    content = _paragraph(greeting) + _paragraph(message) + _paragraph(note)
+    content += f'<p style="margin:24px 0"><a href="{escape(register_url, quote=True)}" style="display:inline-block;padding:14px 22px;border-radius:8px;background:#183f33;color:white;text-decoration:none;font-weight:bold">Join SettleUply</a></p>'
+    content += _paragraph('If you already have an account, you can sign in from the registration page. You can ignore this invitation if you do not wish to join.', muted=True)
+    return EmailContent('You’re invited to SettleUply', '\n\n'.join([greeting, message, note, f'Join SettleUply: {register_url}']),
+        _layout(title='An invitation to keep money simple', preheader=message, eyebrow='You’re invited', content=content))
