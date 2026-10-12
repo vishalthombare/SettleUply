@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 const suites = [
   'auth',
   'activity',
+  'people',
   'dashboard',
   'money',
   'repayments',

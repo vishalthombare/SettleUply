@@ -15,6 +15,61 @@ import {
 
 @Component({
   standalone: true,
+  styles: `
+    .contact-card {
+      min-width: 0;
+      overflow: hidden;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+    }
+    .contact-card .person-card {
+      display: block;
+      border: 0;
+      border-radius: 0;
+    }
+    .contact-card .person-card:hover {
+      transform: none;
+    }
+    .contact-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 16px;
+      border-top: 1px solid var(--line);
+    }
+    .contact-actions .pill {
+      margin-right: auto;
+      font-size: 10px;
+    }
+    .contact-actions button {
+      min-height: 40px;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    .contact-actions button[aria-pressed='true'] {
+      color: #173f32;
+      background: #edf3e5;
+      border-radius: 8px;
+    }
+    .favourite-filter {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .favourite-filter input {
+      min-width: 0;
+      width: 18px;
+      margin: 0;
+    }
+    .contact-feedback {
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+  `,
   imports: [RouterLink, FormsModule, StateComponent, PaginationComponent, MoneyPipe],
   template: ` <div class="page-heading">
       <div>
@@ -24,7 +79,7 @@ import {
       </div>
       <a class="button primary" routerLink="/people/new">+ Add person</a>
     </div>
-    <div class="toolbar">
+    <div class="toolbar wrap">
       <input
         class="search"
         [(ngModel)]="search"
@@ -39,32 +94,62 @@ import {
         <option value="settled">Balanced</option>
         <option value="overdue">Overdue</option>
       </select>
+      <label class="favourite-filter"
+        ><input type="checkbox" [(ngModel)]="favouritesOnly" (change)="load(1)" />Favourites
+        only</label
+      >
     </div>
+    @if (actionMessage()) {
+      <p class="contact-feedback" role="status">{{ actionMessage() }}</p>
+    }
     @if (loading() || error()) {
       <app-state [loading]="loading()" [error]="error()" (retry)="load()" />
     } @else {
       <div class="people-grid">
         @for (p of data()?.items; track p.id) {
-          <a class="person-card" [routerLink]="['/people', p.id]"
-            ><span class="avatar large">{{ p.name.slice(0, 1) }}</span
-            ><span class="card-arrow">↗</span>
-            <h2>{{ p.name }}</h2>
-            <p class="muted">{{ p.email || p.phone || 'Your contact' }}</p>
-            <div class="person-balances">
-              @for (b of p.balances || []; track b.currency + b.direction) {
-                <div>
-                  <small>{{ b.direction === 'receivable' ? 'You’ll receive' : 'You owe' }}</small
-                  ><strong
-                    [class.amount-receivable]="b.direction === 'receivable'"
-                    [class.amount-payable]="b.direction === 'payable'"
-                    >{{ b.amount | money: b.currency }}</strong
-                  >
-                </div>
-              } @empty {
-                <small class="muted">No net outstanding</small>
+          <article class="contact-card">
+            <a class="person-card" [routerLink]="['/people', p.id]"
+              ><span class="avatar large">{{ p.name.slice(0, 1) }}</span
+              ><span class="card-arrow">↗</span>
+              <h2>{{ p.name }}</h2>
+              <p class="muted">{{ p.email || p.phone || 'Your contact' }}</p>
+              <div class="person-balances">
+                @for (b of p.balances || []; track b.currency + b.direction) {
+                  <div>
+                    <small>{{ b.direction === 'receivable' ? 'You’ll receive' : 'You owe' }}</small
+                    ><strong
+                      [class.amount-receivable]="b.direction === 'receivable'"
+                      [class.amount-payable]="b.direction === 'payable'"
+                      >{{ b.amount | money: b.currency }}</strong
+                    >
+                  </div>
+                } @empty {
+                  <small class="muted">No net outstanding</small>
+                }
+              </div></a
+            >
+            <div class="contact-actions">
+              <span class="pill">{{ registrationLabel(p) }}</span>
+              <button
+                class="text-button"
+                [attr.aria-pressed]="!!p.is_favourite"
+                [attr.aria-label]="(p.is_favourite ? 'Remove favourite: ' : 'Favourite: ') + p.name"
+                [disabled]="acting().includes(p.id)"
+                (click)="toggleFavourite(p)"
+              >
+                {{ p.is_favourite ? '★ Favourite' : '☆ Favourite' }}
+              </button>
+              @if (p.can_invite) {
+                <button
+                  class="text-button"
+                  [disabled]="acting().includes(p.id)"
+                  (click)="invite(p)"
+                >
+                  Invite
+                </button>
               }
-            </div></a
-          >
+            </div>
+          </article>
         } @empty {
           <app-state
             title="Room for your people"
@@ -81,6 +166,49 @@ import {
 })
 export class PeoplePage {
   private api = inject(Api);
+  favouritesOnly = false;
+  actionMessage = signal('');
+  acting = signal<number[]>([]);
+  registrationLabel(person: Contact) {
+    return {
+      registered: 'On SettleUply',
+      not_registered: 'Not on SettleUply',
+      email_required: 'Add email to check',
+      check_details: 'Check contact details',
+    }[person.registration_status || 'email_required'];
+  }
+  async toggleFavourite(person: Contact) {
+    if (this.acting().includes(person.id)) return;
+    this.acting.update((ids) => [...ids, person.id]);
+    this.actionMessage.set('');
+    try {
+      await this.api.send('PATCH', `/contacts/${person.id}/favourite`, {
+        is_favourite: !person.is_favourite,
+      });
+      await this.load(1);
+    } catch (e) {
+      this.actionMessage.set(errorMessage(e));
+    } finally {
+      this.acting.update((ids) => ids.filter((id) => id !== person.id));
+    }
+  }
+  async invite(person: Contact) {
+    if (
+      this.acting().includes(person.id) ||
+      !confirm(`Send an invitation email to ${person.name} at ${person.email}?`)
+    )
+      return;
+    this.acting.update((ids) => [...ids, person.id]);
+    this.actionMessage.set('');
+    try {
+      await this.api.send('POST', `/contacts/${person.id}/invite`, {});
+      this.actionMessage.set(`Invitation sent to ${person.name}.`);
+    } catch (e) {
+      this.actionMessage.set(errorMessage(e));
+    } finally {
+      this.acting.update((ids) => ids.filter((id) => id !== person.id));
+    }
+  }
   search = '';
   filter = '';
   data = signal<Page<
@@ -96,7 +224,12 @@ export class PeoplePage {
     this.error.set('');
     try {
       this.data.set(
-        await this.api.get('/contacts', { page, search: this.search, balance_filter: this.filter }),
+        await this.api.get('/contacts', {
+          page,
+          search: this.search,
+          balance_filter: this.filter,
+          favourites_only: this.favouritesOnly,
+        }),
       );
     } catch (e) {
       this.error.set(errorMessage(e));
@@ -126,6 +259,18 @@ export class PeoplePage {
             <p>
               {{ d.contact.email || d.contact.phone || 'Your shared history, all in one place.' }}
             </p>
+            <span class="pill">{{
+              d.contact.registration_status === 'registered'
+                ? 'On SettleUply'
+                : d.contact.registration_status === 'check_details'
+                  ? 'Check contact details'
+                  : d.contact.registration_status === 'email_required'
+                    ? 'Add email to check'
+                    : 'Not on SettleUply'
+            }}</span>
+            @if (d.contact.is_favourite) {
+              <span class="pill">★ Favourite</span>
+            }
           </div>
         </div>
         <a class="button secondary" [routerLink]="['/people', id, 'edit']">Edit person</a>
@@ -231,6 +376,13 @@ export class PersonPage {
           </select></label
         >
       </div>
+      <label class="toggle"
+        ><input type="checkbox" formControlName="is_favourite" />Favourite contact</label
+      >
+      <p class="muted">
+        We check verified email when you save. Phone numbers help prevent duplicates; add an email
+        to identify a SettleUply account.
+      </p>
       <label>Notes<textarea formControlName="notes" rows="3"></textarea></label>
       @if (error()) {
         <p class="form-error" role="alert">{{ error() }}</p>
@@ -263,6 +415,7 @@ export class ContactForm {
     preferred_currency: ['INR'],
     notes: [''],
     is_active: [true],
+    is_favourite: [false],
   });
   constructor() {
     void this.load();

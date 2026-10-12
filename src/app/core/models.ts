@@ -22,6 +22,9 @@ export interface User {
   created_at: string;
 }
 export interface Contact {
+  is_favourite?: boolean;
+  registration_status?: 'registered' | 'not_registered' | 'email_required' | 'check_details';
+  can_invite?: boolean;
   id: number;
   name: string;
   email: string | null;
