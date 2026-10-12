@@ -30,6 +30,7 @@ import { PasswordFieldComponent } from '../shared/password-field';
     <main class="auth-main">
       <a class="mobile-brand" routerLink="/">SettleUply ✳</a>
       <section class="auth-card">
+        <a routerLink="/faq" class="back-link">Help & FAQs →</a>
         @if (mode === 'pending') {
           <span class="success-icon">✓</span>
           <h1>You’re on the list.</h1>

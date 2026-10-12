@@ -2,6 +2,11 @@ import { Routes } from '@angular/router';
 import { authGuard, adminGuard, appSectionGuard } from './core/auth';
 export const routes: Routes = [
   {
+    path: 'faq',
+    title: 'FAQs | SettleUply',
+    loadComponent: () => import('./features/faq').then((m) => m.FaqPage),
+  },
+  {
     path: 'share/:token',
     loadComponent: () => import('./features/shared-ledger').then((m) => m.SharedLedgerPage),
   },

@@ -114,6 +114,7 @@ import { Preferences } from '../core/preferences';
         auth.isAdmin() ? 'ADMINISTRATOR SPACE' : 'YOUR MONEY, IN BALANCE'
       }}</span>
       <nav aria-label="Main navigation">
+        <a routerLink="/faq"><span>?</span>Help & FAQs</a>
         @for (link of links(); track link.path) {
           <a
             [routerLink]="link.path"
@@ -166,6 +167,9 @@ import { Preferences } from '../core/preferences';
             SettleUply
           }
         </a>
+        <a routerLink="/faq" class="icon-button" aria-label="Help and FAQs" title="Help and FAQs"
+          >?</a
+        >
         @if (auth.isAdmin()) {
           <div class="header-context">
             <strong>{{ headerTitle }}</strong
