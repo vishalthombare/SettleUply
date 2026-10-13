@@ -1,3 +1,4 @@
+import { Confirmation } from '../shared/confirmation';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, FormsModule, Validators } from '@angular/forms';
 import { RouterLink, Router } from '@angular/router';
@@ -316,6 +317,7 @@ import { PasswordFieldComponent } from '../shared/password-field';
     }`,
 })
 export class ProfilePage {
+  private confirmation = inject(Confirmation);
   auth = inject(Auth);
   private api = inject(Api);
   private fb = inject(FormBuilder);
@@ -457,7 +459,15 @@ export class ProfilePage {
     });
   }
   async archiveCatalog(item: Catalog) {
-    if (!confirm(`Archive ${item.name}?`)) return;
+    if (
+      !(await this.confirmation.ask({
+        title: 'Archive item',
+        message: `Archive ${item.name}?`,
+        label: 'Archive item',
+        destructive: true,
+      }))
+    )
+      return;
     await this.run(async () => {
       await this.api.send('DELETE', `/${this.catalogType}/${item.id}`);
       await this.loadCatalog();

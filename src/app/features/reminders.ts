@@ -1,3 +1,4 @@
+import { Confirmation } from '../shared/confirmation';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -113,6 +114,7 @@ import {
     }`,
 })
 export class RemindersPage {
+  private confirmation = inject(Confirmation);
   private api = inject(Api);
   private fb = inject(FormBuilder);
   private route = inject(ActivatedRoute);
@@ -209,7 +211,15 @@ export class RemindersPage {
     }
   }
   async cancel(r: Reminder) {
-    if (!confirm('Cancel this reminder?')) return;
+    if (
+      !(await this.confirmation.ask({
+        title: 'Cancel reminder',
+        message: 'Cancel this reminder?',
+        label: 'Cancel reminder',
+        destructive: true,
+      }))
+    )
+      return;
     try {
       await this.api.send('DELETE', `/reminders/${r.id}`);
       await this.load();

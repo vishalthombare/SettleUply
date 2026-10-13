@@ -1,3 +1,4 @@
+import { Confirmation } from '../shared/confirmation';
 import { DatePickerComponent } from '../shared/date-picker';
 import { formatAmount, amountWords } from '../core/amount-entry';
 import { TransactionDraft } from '../core/transaction-draft';
@@ -507,6 +508,7 @@ export class TransactionForm {
     }`,
 })
 export class TransactionPage {
+  private confirmation = inject(Confirmation);
   private api = inject(Api);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -538,7 +540,15 @@ export class TransactionPage {
     }
   }
   async remove() {
-    if (!confirm('Delete this record? Transactions with repayments cannot be deleted.')) return;
+    if (
+      !(await this.confirmation.ask({
+        title: 'Delete transaction',
+        message: 'Delete this record? Transactions with repayments cannot be deleted.',
+        label: 'Delete record',
+        destructive: true,
+      }))
+    )
+      return;
     try {
       await this.api.send('DELETE', `/transactions/${this.id}`);
       await this.router.navigateByUrl('/activity');

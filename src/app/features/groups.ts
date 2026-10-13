@@ -1,3 +1,4 @@
+import { Confirmation } from '../shared/confirmation';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -367,6 +368,7 @@ export class GroupForm {
     }`,
 })
 export class GroupPage {
+  private confirmation = inject(Confirmation);
   private api = inject(Api);
   private auth = inject(Auth);
   private route = inject(ActivatedRoute);
@@ -469,7 +471,15 @@ export class GroupPage {
     }
   }
   async removeMember(m: Member) {
-    if (!confirm(`Archive ${m.display_name}? Their history will remain.`)) return;
+    if (
+      !(await this.confirmation.ask({
+        title: 'Archive member',
+        message: `Archive ${m.display_name}? Their history will remain.`,
+        label: 'Archive member',
+        destructive: true,
+      }))
+    )
+      return;
     try {
       await this.api.send('DELETE', `/groups/${this.id}/members/${m.id}`);
       await this.load();
@@ -478,7 +488,15 @@ export class GroupPage {
     }
   }
   async archive() {
-    if (!confirm('Archive this group and retain its financial history?')) return;
+    if (
+      !(await this.confirmation.ask({
+        title: 'Archive group',
+        message: 'Archive this group and retain its financial history?',
+        label: 'Archive group',
+        destructive: true,
+      }))
+    )
+      return;
     try {
       await this.api.send('DELETE', `/groups/${this.id}`);
       await this.router.navigateByUrl('/groups');

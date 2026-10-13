@@ -1,3 +1,4 @@
+import { Confirmation } from '../shared/confirmation';
 import { ContactReminderComponent } from '../shared/contact-reminder';
 import { TransactionDraft } from '../core/transaction-draft';
 import { Component, inject, signal } from '@angular/core';
@@ -165,6 +166,7 @@ import {
     }`,
 })
 export class PeoplePage {
+  private confirmation = inject(Confirmation);
   private api = inject(Api);
   favouritesOnly = false;
   actionMessage = signal('');
@@ -195,7 +197,12 @@ export class PeoplePage {
   async invite(person: Contact) {
     if (
       this.acting().includes(person.id) ||
-      !confirm(`Send an invitation email to ${person.name} at ${person.email}?`)
+      !(await this.confirmation.ask({
+        title: 'Send invitation',
+        message: `Send an invitation email to ${person.name} at ${person.email}?`,
+        label: 'Send invitation',
+        destructive: false,
+      }))
     )
       return;
     this.acting.update((ids) => [...ids, person.id]);
@@ -316,6 +323,7 @@ export class PeoplePage {
     }`,
 })
 export class PersonPage {
+  private confirmation = inject(Confirmation);
   private api = inject(Api);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -338,7 +346,15 @@ export class PersonPage {
     }
   }
   async archive() {
-    if (!confirm('Archive this person? Their financial history will be retained.')) return;
+    if (
+      !(await this.confirmation.ask({
+        title: 'Archive person',
+        message: 'Archive this person? Their financial history will be retained.',
+        label: 'Archive person',
+        destructive: true,
+      }))
+    )
+      return;
     try {
       await this.api.send('DELETE', `/contacts/${this.id}`);
       await this.router.navigateByUrl('/people');

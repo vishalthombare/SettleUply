@@ -1,3 +1,4 @@
+import { Confirmation } from '../shared/confirmation';
 import { Component, inject, signal, OnDestroy } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators, FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -302,6 +303,7 @@ export class GroupExpenseForm implements OnDestroy {
     }`,
 })
 export class GroupExpensePage {
+  private confirmation = inject(Confirmation);
   private api = inject(Api);
   private auth = inject(Auth);
   private route = inject(ActivatedRoute);
@@ -336,7 +338,15 @@ export class GroupExpensePage {
     }
   }
   async remove() {
-    if (!confirm('Delete this shared expense? It will no longer affect group balances.')) return;
+    if (
+      !(await this.confirmation.ask({
+        title: 'Delete shared expense',
+        message: 'Delete this shared expense? It will no longer affect group balances.',
+        label: 'Delete expense',
+        destructive: true,
+      }))
+    )
+      return;
     try {
       await this.api.send('DELETE', `/groups/${this.groupId}/expenses/${this.id}`);
       await this.router.navigate(['/groups', this.groupId]);

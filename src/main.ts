@@ -1,3 +1,4 @@
+import { ConfirmationComponent } from './app/shared/confirmation';
 import { DOCUMENT } from '@angular/common';
 import { Component, inject, provideAppInitializer, isDevMode } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
@@ -16,8 +17,9 @@ import { Toast } from './app/core/api';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet],
-  template: `<a class="skip-link" href="#main">Skip to content</a><router-outlet />
+  imports: [RouterOutlet, ConfirmationComponent],
+  template: `<a class="skip-link" href="#main">Skip to content</a
+    ><router-outlet /><app-confirmation />
     @if (toast.message()) {
       <div class="toast" role="status">✓ {{ toast.message() }}</div>
     }`,
