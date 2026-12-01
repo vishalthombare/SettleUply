@@ -73,76 +73,8 @@ import { NotificationPreviewComponent } from './notification-preview';
       height: 18px;
       flex-shrink: 0;
     }
-    .header-account {
-      position: relative;
-      margin-inline-start: 6px;
-      padding-inline-start: 14px;
-      border-inline-start: 1px solid var(--line);
-    }
-    .account-trigger {
-      cursor: pointer;
-      list-style: none;
-      justify-content: flex-start;
-      padding: 4px 9px 4px 5px;
-    }
-    .account-trigger::-webkit-details-marker {
-      display: none;
-    }
-    .account-trigger:focus-visible {
-      outline: 2px solid var(--ink);
-      outline-offset: 3px;
-    }
-    .account-trigger .avatar {
-      width: 30px;
-      height: 30px;
-      font-size: 12px;
-    }
-    .account-label {
-      max-width: 130px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .account-panel {
-      position: absolute;
-      z-index: 32;
-      inset: calc(100% + 10px) 0 auto auto;
-      display: grid;
-      gap: 3px;
-      width: 220px;
-      padding: 8px;
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      background: #fff;
-      box-shadow: 0 12px 32px #173e3320;
-    }
-    .account-panel a,
-    .account-panel button {
-      display: flex;
-      align-items: center;
-      min-height: 40px;
-      width: 100%;
-      border: 0;
-      border-radius: 8px;
-      padding: 8px 12px;
-      background: transparent;
-      color: var(--ink);
-      font-size: 13px;
-      text-align: left;
-    }
-    .account-panel a:hover,
-    .account-panel button:hover:not(:disabled),
-    .header-account[open] .account-trigger {
-      background: #edf3e5;
-    }
-    .account-panel button {
-      color: var(--danger);
-    }
-    .mobile-admin-sign-out {
-      display: none;
-    }
     @media (max-width: 1050px) {
-      .header-utility span,
-      .account-label {
+      .header-utility span {
         display: none;
       }
       .header-utility {
@@ -190,7 +122,7 @@ import { NotificationPreviewComponent } from './notification-preview';
       }
       .header-context,
       app-notification-preview,
-      .header-account,
+      .member-sign-out,
       .topbar .desktop-add {
         display: none;
       }
@@ -198,9 +130,6 @@ import { NotificationPreviewComponent } from './notification-preview';
         display: inline-flex;
         width: 40px;
         padding: 0;
-      }
-      .mobile-admin-sign-out {
-        display: inline-flex;
       }
       .header-reminders span {
         display: none;
@@ -345,52 +274,26 @@ import { NotificationPreviewComponent } from './notification-preview';
               <span class="add-symbol" aria-hidden="true">+</span>Add new
             </button>
           }
-          <details
-            #account
-            class="header-account"
-            (focusout)="closeAccountOnBlur($event, account)"
-            (keydown.escape)="accountToggle.focus(); account.open = false"
+          <button
+            type="button"
+            class="header-action"
+            [class.member-sign-out]="!auth.isAdmin()"
+            [disabled]="signingOut()"
+            (click)="logout()"
           >
-            <summary
-              #accountToggle
-              class="header-action account-trigger"
-              aria-label="Account options"
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
             >
-              <span class="avatar" aria-hidden="true">{{ auth.user()?.name?.slice(0, 1) }}</span>
-              <span class="account-label">{{ auth.user()?.name || 'Account' }}</span>
-              <span aria-hidden="true">⌄</span>
-            </summary>
-            <div class="account-panel">
-              @if (!auth.isAdmin()) {
-                <a routerLink="/profile" (click)="account.open = false">Profile &amp; settings</a>
-              }
-              <a routerLink="/faq" (click)="account.open = false">Help &amp; FAQs</a>
-              <button type="button" [disabled]="signingOut()" (click)="logout()">
-                {{ signingOut() ? 'Signing out…' : 'Sign out' }}
-              </button>
-            </div>
-          </details>
-          @if (auth.isAdmin()) {
-            <button
-              type="button"
-              class="header-action mobile-admin-sign-out"
-              [disabled]="signingOut()"
-              (click)="logout()"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.7"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M10 17v2H5V5h5v2m4 1 4 4-4 4m4-4H9" />
-              </svg>
-              {{ signingOut() ? 'Signing out…' : 'Sign out' }}
-            </button>
-          }
+              <path d="M10 17v2H5V5h5v2m4 1 4 4-4 4m4-4H9" />
+            </svg>
+            {{ signingOut() ? 'Signing out…' : 'Sign out' }}
+          </button>
         </div>
       </header>
       <main id="main" tabindex="-1">
@@ -464,12 +367,6 @@ export class Shell {
   openingAction = signal('');
   actionError = signal('');
   private router = inject(Router);
-
-  closeAccountOnBlur(event: FocusEvent, account: HTMLDetailsElement) {
-    if (!(event.relatedTarget instanceof Node) || !account.contains(event.relatedTarget)) {
-      account.open = false;
-    }
-  }
 
   get headerTitle(): string {
     const path = (this.router.url || '').split('?')[0];
