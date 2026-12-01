@@ -150,10 +150,12 @@ export interface Notification {
   channel: string;
   notification_type: string;
   recipient: string;
+  subject?: string | null;
   status: string;
   message: string;
   error_message: string | null;
   created_at: string;
+  sent_at?: string | null;
 }
 export type DashboardSection =
   'recent_activity' | 'horizon' | 'people_balances' | 'group_activity' | 'recent_settlements';

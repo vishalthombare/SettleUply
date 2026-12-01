@@ -1,4 +1,5 @@
 import { Confirmation } from '../shared/confirmation';
+import { NotificationDetailComponent } from '../shared/notification-detail';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -231,50 +232,119 @@ export class RemindersPage {
 
 @Component({
   standalone: true,
-  imports: [StateComponent, PaginationComponent, LocalDatePipe, PrettyPipe, RouterLink],
+  imports: [
+    StateComponent,
+    PaginationComponent,
+    LocalDatePipe,
+    PrettyPipe,
+    RouterLink,
+    NotificationDetailComponent,
+  ],
+  styles: `
+    .notification-row {
+      width: 100%;
+      border: 0;
+      border-radius: 0;
+      border-bottom: 1px solid var(--line);
+      background: transparent;
+      color: inherit;
+      text-align: left;
+      font-weight: 400;
+    }
+    .notification-row:hover {
+      background: #f4f6ef;
+    }
+    .notification-row:focus-visible {
+      outline-offset: -3px;
+    }
+    .notification-row strong {
+      font-size: 14px;
+    }
+    .notification-row small,
+    .notification-range {
+      color: var(--muted-strong);
+      font-size: 12px;
+    }
+    .notification-range {
+      padding: 14px 24px;
+      margin: 0;
+    }
+    .details-label {
+      color: var(--muted-strong);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    @media (max-width: 700px) {
+      .notification-row {
+        gap: 8px;
+        padding: 14px;
+      }
+      .details-label {
+        display: none;
+      }
+    }
+  `,
   template: `<a class="back-link" routerLink="/profile">← Profile</a>
     <div class="page-heading">
       <div>
-        <span class="eyebrow">KEEPING YOU POSTED</span>
-        <h1>Notification history.</h1>
-        <p>Delivery attempts, including skipped and failed messages.</p>
+        <h1>Notification history</h1>
+        <p>Open a notification to see its message and delivery details.</p>
       </div>
     </div>
     @if (error() || loading()) {
-      <app-state [loading]="loading()" [error]="error()" (retry)="load()" />
-    } @else {
-      <section class="panel">
-        @for (n of data()?.items; track n.id) {
-          <div class="record">
-            <span class="record-icon">{{ n.channel === 'EMAIL' ? '✉' : '▣' }}</span
-            ><span class="record-main"
-              ><strong
-                >{{ n.notification_type | pretty }} · {{ n.recipient || 'No recipient' }}</strong
-              ><small
-                >{{ n.created_at | localDate }} · {{ n.error_message || n.message }}</small
-              ></span
-            ><span class="pill">{{ n.status | pretty }}</span>
-          </div>
+      <app-state [loading]="loading()" [error]="error()" (retry)="load(requestedPage)" />
+    } @else if (data(); as page) {
+      <section class="panel" aria-label="Notification history">
+        @for (n of page.items; track n.id) {
+          <button
+            type="button"
+            class="record notification-row"
+            aria-haspopup="dialog"
+            (click)="notificationDetail.open(n)"
+          >
+            <span class="record-icon" aria-hidden="true">{{
+              n.channel === 'EMAIL' ? '✉' : '▣'
+            }}</span>
+            <span class="record-main">
+              <strong>{{ n.subject || (n.notification_type | pretty) }}</strong>
+              <small
+                >{{ n.created_at | localDate: true }} · {{ n.recipient || 'No recipient' }}</small
+              >
+            </span>
+            <span class="pill">{{ n.status | pretty }}</span>
+            <span class="details-label" aria-hidden="true">View details →</span>
+          </button>
         } @empty {
           <app-state title="No notifications yet" />
         }
+        @if (page.items.length) {
+          <p class="notification-range" role="status">
+            Showing {{ (page.page - 1) * page.page_size + 1 }}–{{
+              (page.page - 1) * page.page_size + page.items.length
+            }}
+            of {{ page.total }} notifications
+          </p>
+        }
         <app-pagination
-          [page]="data()?.page || 1"
-          [totalPages]="data()?.total_pages || 0"
+          [page]="page.page"
+          [totalPages]="page.total_pages"
           (change)="load($event)"
         />
       </section>
-    }`,
+    }
+    <app-notification-detail #notificationDetail />`,
 })
 export class NotificationsPage {
   private api = inject(Api);
   data = signal<Page<Notification> | null>(null);
   loading = signal(true);
   error = signal('');
+  requestedPage = 1;
   constructor() {
     void this.load();
   }
   async load(page = 1) {
+    this.requestedPage = page;
     this.loading.set(true);
     this.error.set('');
     try {

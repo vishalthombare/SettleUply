@@ -100,19 +100,31 @@ export class DashboardPager {
         <app-balances label="↗  YOU’LL RECEIVE" [values]="d.receivables" tone="receivable" />
         <app-balances label="↙  YOU OWE" [values]="d.payables" tone="payable" />
       </div>
+      <nav class="quick-strip" aria-label="Quick actions">
+        <a
+          class="button secondary"
+          routerLink="/transactions/new"
+          [queryParams]="{ type: 'PERSONAL_EXPENSE' }"
+        >
+          <span aria-hidden="true">−</span> Record expense
+        </a>
+        <a class="button secondary" routerLink="/settlements/new">
+          <span aria-hidden="true">✓</span> Record repayment
+        </a>
+        <a
+          class="button secondary"
+          routerLink="/transactions/new"
+          [queryParams]="{ type: 'MONEY_LENT' }"
+        >
+          <span aria-hidden="true">↗</span> Give money
+        </a>
+      </nav>
       <app-balances
         class="monthly-spending"
         label="THIS MONTH SPENT"
         [values]="d.personal_expenses_this_month"
         [compact]="true"
       />
-      <div class="quick-strip">
-        <span>Keep things up to date</span
-        ><a routerLink="/transactions/new" [queryParams]="{ type: 'PERSONAL_EXPENSE' }"
-          >− Add expense</a
-        ><a routerLink="/transactions/new" [queryParams]="{ type: 'MONEY_LENT' }">↗ Give money</a
-        ><a routerLink="/settlements/new">✓ Settle up</a>
-      </div>
       <div class="dashboard-grid">
         <section class="panel">
           <div class="section-heading">

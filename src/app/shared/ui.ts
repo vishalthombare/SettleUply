@@ -34,11 +34,12 @@ export class PrettyPipe implements PipeTransform {
 @Pipe({ name: 'localDate', standalone: true, pure: false })
 export class LocalDatePipe implements PipeTransform {
   private preferences = inject(Preferences);
-  transform(value: string | null | undefined): string {
+  transform(value: string | null | undefined, includeTime = false): string {
     if (!value) return '—';
     const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
     return new Intl.DateTimeFormat('en', {
       dateStyle: 'medium',
+      timeStyle: includeTime && !dateOnly ? 'short' : undefined,
       timeZone: dateOnly ? 'UTC' : this.preferences.timezone(),
     }).format(new Date(dateOnly ? value + 'T00:00:00Z' : value));
   }

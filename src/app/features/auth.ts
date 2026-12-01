@@ -4,11 +4,18 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Api, errorMessage, Toast } from '../core/api';
 import { Auth, LoginChallenge } from '../core/auth';
+import { AppVersionComponent } from '../shared/app-version';
 import { PasswordFieldComponent } from '../shared/password-field';
 
 @Component({
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, PasswordFieldComponent],
+  imports: [ReactiveFormsModule, RouterLink, PasswordFieldComponent, AppVersionComponent],
+  styles: `
+    app-version {
+      margin-top: 24px;
+      text-align: center;
+    }
+  `,
   template: ` <div class="auth-page">
     <aside class="auth-story">
       <a class="brand" routerLink="/"><img src="/icon.svg" alt="" />SettleUply</a>
@@ -29,7 +36,7 @@ import { PasswordFieldComponent } from '../shared/password-field';
     </aside>
     <main class="auth-main">
       <a class="mobile-brand" routerLink="/">SettleUply ✳</a>
-      <section class="auth-card">
+      <section id="main" class="auth-card" tabindex="-1">
         <a routerLink="/faq" class="back-link">Help & FAQs →</a>
         @if (mode === 'pending') {
           <span class="success-icon">✓</span>
@@ -131,6 +138,7 @@ import { PasswordFieldComponent } from '../shared/password-field';
             </button>
           }
         }
+        <app-version />
       </section>
     </main>
   </div>`,

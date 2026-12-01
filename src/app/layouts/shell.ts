@@ -2,14 +2,28 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Auth } from '../core/auth';
 import { Preferences } from '../core/preferences';
+import { AppVersionComponent } from '../shared/app-version';
+import { NotificationPreviewComponent } from './notification-preview';
 
 @Component({
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    AppVersionComponent,
+    NotificationPreviewComponent,
+  ],
   styles: `
+    .mobile-version,
+    .topbar-help {
+      display: none;
+    }
     .topbar {
-      height: 68px;
-      gap: 12px;
+      min-height: 76px;
+      height: auto;
+      padding-block: 12px;
+      gap: 20px;
     }
     .header-context {
       display: flex;
@@ -19,14 +33,23 @@ import { Preferences } from '../core/preferences';
       margin-right: auto;
     }
     .header-context strong {
-      font-size: 14px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 18px;
       font-weight: 650;
     }
     .header-context small {
       font-size: 11px;
-      color: var(--muted);
+      color: var(--muted-strong);
     }
-    .header-reminders {
+    .header-actions {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      gap: 8px;
+    }
+    .header-action {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -38,14 +61,94 @@ import { Preferences } from '../core/preferences';
       background: white;
       font-size: 12px;
       font-weight: 550;
+      white-space: nowrap;
     }
-    .header-reminders:hover {
+    .header-action:hover:not(:disabled),
+    .header-action.active {
       background: #edf3e5;
+      color: var(--green);
     }
-    .header-reminders svg {
+    .header-action svg {
       width: 18px;
       height: 18px;
       flex-shrink: 0;
+    }
+    .header-account {
+      position: relative;
+      margin-inline-start: 6px;
+      padding-inline-start: 14px;
+      border-inline-start: 1px solid var(--line);
+    }
+    .account-trigger {
+      cursor: pointer;
+      list-style: none;
+      justify-content: flex-start;
+      padding: 4px 9px 4px 5px;
+    }
+    .account-trigger::-webkit-details-marker {
+      display: none;
+    }
+    .account-trigger:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 3px;
+    }
+    .account-trigger .avatar {
+      width: 30px;
+      height: 30px;
+      font-size: 12px;
+    }
+    .account-label {
+      max-width: 130px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .account-panel {
+      position: absolute;
+      z-index: 32;
+      inset: calc(100% + 10px) 0 auto auto;
+      display: grid;
+      gap: 3px;
+      width: 220px;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: 0 12px 32px #173e3320;
+    }
+    .account-panel a,
+    .account-panel button {
+      display: flex;
+      align-items: center;
+      min-height: 40px;
+      width: 100%;
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      text-align: left;
+    }
+    .account-panel a:hover,
+    .account-panel button:hover:not(:disabled),
+    .header-account[open] .account-trigger {
+      background: #edf3e5;
+    }
+    .account-panel button {
+      color: var(--danger);
+    }
+    .mobile-admin-sign-out {
+      display: none;
+    }
+    @media (max-width: 1050px) {
+      .header-utility span,
+      .account-label {
+        display: none;
+      }
+      .header-utility {
+        width: 40px;
+        padding: 0;
+      }
     }
     .topbar .desktop-add {
       min-height: 40px;
@@ -70,18 +173,34 @@ import { Preferences } from '../core/preferences';
       outline-offset: 3px;
     }
     @media (max-width: 700px) {
+      .mobile-version {
+        display: block;
+        margin-top: 24px;
+        text-align: center;
+      }
+      .topbar-help {
+        display: inline-flex;
+      }
       .topbar {
         height: 60px;
+        min-height: 60px;
+        padding-block: 0;
         gap: 10px;
         border-bottom: 1px solid var(--line);
       }
       .header-context,
+      app-notification-preview,
+      .header-account,
       .topbar .desktop-add {
         display: none;
       }
       .header-reminders {
+        display: inline-flex;
         width: 40px;
         padding: 0;
+      }
+      .mobile-admin-sign-out {
+        display: inline-flex;
       }
       .header-reminders span {
         display: none;
@@ -109,51 +228,66 @@ import { Preferences } from '../core/preferences';
   template: ` <div class="app-shell">
     <aside class="sidebar">
       <a class="brand" [routerLink]="auth.homeUrl()"
-        ><img src="/icon.svg" alt="" />SettleUply<span>®</span></a
-      ><span class="eyebrow nav-caption">{{
-        auth.isAdmin() ? 'ADMINISTRATOR SPACE' : 'YOUR MONEY, IN BALANCE'
-      }}</span>
+        ><img src="/icon.svg" alt="" />SettleUply<span aria-hidden="true">®</span></a
+      >
       <nav aria-label="Main navigation">
-        <a routerLink="/faq"><span>?</span>Help & FAQs</a>
-        @for (link of links(); track link.path) {
-          <a
-            [routerLink]="link.path"
-            routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: auth.isAdmin() }"
-            ><span>{{ link.icon }}</span
-            >{{ link.label }}</a
-          >
-        }
-        @if (!auth.isAdmin()) {
-          <a routerLink="/reminders" routerLinkActive="active"><span>◷</span>Reminders</a>
-        }
+        <p class="sidebar-caption">{{ auth.isAdmin() ? 'Administration' : 'Workspace' }}</p>
+        <ul>
+          @for (link of sidebarLinks(); track link.path) {
+            <li>
+              <a
+                [routerLink]="link.path"
+                routerLinkActive="active"
+                ariaCurrentWhenActive="page"
+                [routerLinkActiveOptions]="{ exact: auth.isAdmin() }"
+              >
+                <span class="sidebar-icon" aria-hidden="true">{{ link.icon }}</span
+                >{{ link.label }}
+              </a>
+            </li>
+          }
+        </ul>
+        <ul class="sidebar-utilities">
+          @if (!auth.isAdmin()) {
+            <li>
+              <a routerLink="/reminders" routerLinkActive="active" ariaCurrentWhenActive="page">
+                <span class="sidebar-icon" aria-hidden="true">◷</span>Reminders
+              </a>
+            </li>
+          }
+          <li>
+            <a routerLink="/faq"
+              ><span class="sidebar-icon" aria-hidden="true">?</span>Help & FAQs</a
+            >
+          </li>
+        </ul>
       </nav>
-      <div class="sidebar-note">
+      <footer class="sidebar-footer">
         @if (auth.isAdmin()) {
-          <span>Review accounts.<br />Manage access.</span>
-          <p>Welcome new users.<br />Keep account access up to date.</p>
+          <div class="sidebar-user">
+            <span class="avatar" aria-hidden="true">{{ auth.user()?.name?.slice(0, 1) }}</span>
+            <span class="sidebar-user-copy">
+              <strong [attr.title]="auth.user()?.name">{{ auth.user()?.name }}</strong>
+              <small>Administrator</small>
+            </span>
+          </div>
         } @else {
-          <span>Little records.<br />Clearer relationships.</span>
-          <p>Keep track today.<br />Settle up with confidence.</p>
-        }
-      </div>
-      @if (auth.isAdmin()) {
-        <div class="sidebar-user">
-          <span class="avatar">{{ auth.user()?.name?.slice(0, 1) }}</span>
-          <span
-            ><strong>{{ auth.user()?.name }}</strong
-            ><small>Administrator</small></span
+          <a
+            routerLink="/profile"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            class="sidebar-user"
           >
-        </div>
-      } @else {
-        <a routerLink="/profile" class="sidebar-user"
-          ><span class="avatar">{{ auth.user()?.name?.slice(0, 1) }}</span
-          ><span
-            ><strong>{{ auth.user()?.name }}</strong
-            ><small>Your personal space</small></span
-          ></a
-        >
-      }
+            <span class="avatar" aria-hidden="true">{{ auth.user()?.name?.slice(0, 1) }}</span>
+            <span class="sidebar-user-copy">
+              <strong [attr.title]="auth.user()?.name">{{ auth.user()?.name }}</strong>
+              <small>Profile & settings</small>
+            </span>
+            <span class="sidebar-user-arrow" aria-hidden="true">›</span>
+          </a>
+        }
+        <app-version />
+      </footer>
     </aside>
     <div class="workspace">
       <header class="topbar">
@@ -167,53 +301,102 @@ import { Preferences } from '../core/preferences';
             SettleUply
           }
         </a>
-        <a routerLink="/faq" class="icon-button" aria-label="Help and FAQs" title="Help and FAQs"
+        <a
+          routerLink="/faq"
+          class="icon-button topbar-help"
+          aria-label="Help and FAQs"
+          title="Help and FAQs"
           >?</a
         >
-        @if (auth.isAdmin()) {
-          <div class="header-context">
-            <strong>{{ headerTitle }}</strong
-            ><small>Administrator space</small>
-          </div>
-          <button class="secondary" [disabled]="signingOut()" (click)="logout()">
-            {{ signingOut() ? 'Signing out…' : 'Sign out' }}
-          </button>
-        } @else {
-          <div class="header-context">
-            <strong>{{ headerTitle }}</strong
-            ><small>Your personal space</small>
-          </div>
-          <a
-            routerLink="/reminders"
-            class="header-reminders"
-            aria-label="Reminders"
-            title="Reminders"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
+        <div class="header-context">
+          <strong>{{ headerTitle }}</strong>
+          <small>{{ auth.isAdmin() ? 'Administrator space' : 'Your personal space' }}</small>
+        </div>
+        <div class="header-actions">
+          @if (!auth.isAdmin()) {
+            <a
+              routerLink="/reminders"
+              class="header-action header-reminders header-utility"
+              aria-label="Reminders"
+              title="Reminders"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
             >
-              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-              <path d="M10 21h4" />
-            </svg>
-            <span>Reminders</span>
-          </a>
-          <button
-            class="primary desktop-add"
-            aria-haspopup="dialog"
-            [attr.aria-expanded]="actions()"
-            (click)="actions.set(true)"
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="8" />
+                <path d="M12 8v4l3 2" />
+              </svg>
+              <span>Reminders</span>
+            </a>
+            <app-notification-preview />
+            <button
+              class="primary desktop-add"
+              aria-haspopup="dialog"
+              [attr.aria-expanded]="actions()"
+              (click)="actions.set(true)"
+            >
+              <span class="add-symbol" aria-hidden="true">+</span>Add new
+            </button>
+          }
+          <details
+            #account
+            class="header-account"
+            (focusout)="closeAccountOnBlur($event, account)"
+            (keydown.escape)="accountToggle.focus(); account.open = false"
           >
-            <span class="add-symbol" aria-hidden="true">+</span>Add new
-          </button>
-        }
+            <summary
+              #accountToggle
+              class="header-action account-trigger"
+              aria-label="Account options"
+            >
+              <span class="avatar" aria-hidden="true">{{ auth.user()?.name?.slice(0, 1) }}</span>
+              <span class="account-label">{{ auth.user()?.name || 'Account' }}</span>
+              <span aria-hidden="true">⌄</span>
+            </summary>
+            <div class="account-panel">
+              @if (!auth.isAdmin()) {
+                <a routerLink="/profile" (click)="account.open = false">Profile &amp; settings</a>
+              }
+              <a routerLink="/faq" (click)="account.open = false">Help &amp; FAQs</a>
+              <button type="button" [disabled]="signingOut()" (click)="logout()">
+                {{ signingOut() ? 'Signing out…' : 'Sign out' }}
+              </button>
+            </div>
+          </details>
+          @if (auth.isAdmin()) {
+            <button
+              type="button"
+              class="header-action mobile-admin-sign-out"
+              [disabled]="signingOut()"
+              (click)="logout()"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M10 17v2H5V5h5v2m4 1 4 4-4 4m4-4H9" />
+              </svg>
+              {{ signingOut() ? 'Signing out…' : 'Sign out' }}
+            </button>
+          }
+        </div>
       </header>
-      <main id="main"><router-outlet /></main>
+      <main id="main" tabindex="-1">
+        <router-outlet />
+        <app-version class="mobile-version" />
+      </main>
       <footer class="desktop-footer">
         SettleUply
         <span>{{
@@ -226,6 +409,7 @@ import { Preferences } from '../core/preferences';
         <a
           [routerLink]="link.path"
           routerLinkActive="active"
+          ariaCurrentWhenActive="page"
           [routerLinkActiveOptions]="{ exact: auth.isAdmin() }"
           ><span>{{ link.icon }}</span
           >{{ link.mobile }}</a
@@ -281,11 +465,18 @@ export class Shell {
   actionError = signal('');
   private router = inject(Router);
 
+  closeAccountOnBlur(event: FocusEvent, account: HTMLDetailsElement) {
+    if (!(event.relatedTarget instanceof Node) || !account.contains(event.relatedTarget)) {
+      account.open = false;
+    }
+  }
+
   get headerTitle(): string {
     const path = (this.router.url || '').split('?')[0];
     const entries = [
       ...this.links(),
       { path: '/reminders', label: 'Reminders' },
+      { path: '/notifications', label: 'Notifications' },
       { path: '/transactions', label: 'Transactions' },
       { path: '/settlements', label: 'Settlements' },
     ];
@@ -343,6 +534,9 @@ export class Shell {
           { path: '/activity', label: 'Activity', mobile: 'Activity', icon: '↔' },
           { path: '/profile', label: 'Profile & settings', mobile: 'Profile', icon: '◉' },
         ],
+  );
+  protected readonly sidebarLinks = computed(() =>
+    this.links().filter((link) => link.path !== '/profile'),
   );
   quickActions = [
     {
