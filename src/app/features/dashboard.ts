@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { Api, errorMessage } from '../core/api';
 import { Auth } from '../core/auth';
 import { Dashboard, DashboardSection, DashboardPagination, Page } from '../core/models';
+import { BalanceBreakdownComponent } from './balance-breakdown';
 import { NetBalanceComponent } from '../shared/net-balance';
 import {
   BalancesComponent,
@@ -82,6 +83,7 @@ export class DashboardPager {
     DashboardPager,
     BalancesComponent,
     NetBalanceComponent,
+    BalanceBreakdownComponent,
     StateComponent,
     ActivityListComponent,
     MoneyPipe,
@@ -96,10 +98,44 @@ export class DashboardPager {
     </div>
     @if (data(); as d) {
       <div class="balance-grid dashboard-balances">
-        <app-net-balance [values]="d.net_balances" />
-        <app-balances label="↗  YOU’LL RECEIVE" [values]="d.receivables" tone="receivable" />
-        <app-balances label="↙  YOU OWE" [values]="d.payables" tone="payable" />
+        <div class="dashboard-balance net-breakdown">
+          <app-net-balance [values]="d.net_balances" />
+          <button
+            type="button"
+            class="balance-breakdown-trigger"
+            aria-haspopup="dialog"
+            aria-label="View breakdown of your net balance"
+            (click)="breakdown.show('net')"
+          >
+            View breakdown <span aria-hidden="true">→</span>
+          </button>
+        </div>
+        <div class="dashboard-balance">
+          <app-balances label="↗  YOU’LL RECEIVE" [values]="d.receivables" tone="receivable" />
+          <button
+            type="button"
+            class="balance-breakdown-trigger"
+            aria-haspopup="dialog"
+            aria-label="View breakdown of who owes you"
+            (click)="breakdown.show('receivable')"
+          >
+            View breakdown <span aria-hidden="true">→</span>
+          </button>
+        </div>
+        <div class="dashboard-balance">
+          <app-balances label="↙  YOU OWE" [values]="d.payables" tone="payable" />
+          <button
+            type="button"
+            class="balance-breakdown-trigger"
+            aria-haspopup="dialog"
+            aria-label="View breakdown of who you owe"
+            (click)="breakdown.show('payable')"
+          >
+            View breakdown <span aria-hidden="true">→</span>
+          </button>
+        </div>
       </div>
+      <app-balance-breakdown #breakdown />
       <nav class="quick-strip" aria-label="Quick actions">
         <a
           class="button secondary"
