@@ -1,14 +1,14 @@
 import { Component, input, signal } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { FormControl, FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-date-picker',
   standalone: true,
+  imports: [FormsModule],
   styles: `
     :host {
       display: block;
       min-width: 0;
-      margin-bottom: 18px;
       align-self: start;
     }
     .caption {
@@ -20,6 +20,7 @@ import { FormControl } from '@angular/forms';
     .trigger {
       width: 100%;
       display: flex;
+      align-items: center;
       justify-content: space-between;
       gap: 12px;
       background: white;
@@ -31,28 +32,51 @@ import { FormControl } from '@angular/forms';
       text-align: left;
       min-height: 44px;
     }
+    .trigger.empty {
+      color: var(--muted-strong);
+      font-weight: 500;
+    }
+    .trigger[aria-invalid='true'] {
+      border-color: var(--danger);
+    }
     .calendar {
-      width: min(100%, 280px);
-      box-sizing: border-box;
+      width: min(380px, calc(100vw - 24px));
+      max-height: calc(100dvh - 24px);
       border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 10px;
-      margin-top: 6px;
+      border-radius: 18px;
+      padding: clamp(12px, 4vw, 20px);
       background: white;
-      box-shadow: 0 6px 20px #183d3010;
+      color: var(--ink);
+      overflow: auto;
+      overscroll-behavior: contain;
+      box-shadow: 0 16px 48px #183d3030;
+    }
+    .calendar::backdrop {
+      background: #13231b80;
+    }
+    .calendar-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .calendar-title h2 {
+      font-size: 17px;
+      margin: 0;
     }
     .heading {
       display: grid;
-      grid-template-columns: 28px minmax(0, 1fr) 76px 28px;
-      gap: 4px;
+      grid-template-columns: 36px minmax(0, 1fr) 82px 36px;
+      gap: 6px;
       align-items: center;
       margin-bottom: 8px;
     }
     .heading select:not([multiple]):not([size]) {
       min-width: 0;
       width: 100%;
-      min-height: 32px;
-      height: 32px;
+      min-height: 40px;
+      height: 40px;
       margin: 0;
       padding: 4px 23px 4px 7px;
       background-position: right 6px center;
@@ -62,12 +86,12 @@ import { FormControl } from '@angular/forms';
     }
     .heading button {
       min-width: 0;
-      min-height: 32px;
+      min-height: 40px;
       padding: 0;
       border: 0;
       border-radius: 6px;
       font-size: 20px;
-      background: transparent;
+      background: var(--paper);
       color: inherit;
     }
     .days {
@@ -83,7 +107,7 @@ import { FormControl } from '@angular/forms';
     }
     .day {
       padding: 0;
-      min-height: 30px;
+      min-height: 40px;
       min-width: 0;
       border: 0;
       border-radius: 8px;
@@ -112,9 +136,9 @@ import { FormControl } from '@angular/forms';
       margin-top: 6px;
     }
     .shortcuts button {
-      padding: 5px 0;
-      min-height: 30px;
-      font-size: 11px;
+      padding: 5px 7px;
+      min-height: 40px;
+      font-size: 12px;
     }
     @media (max-width: 600px) {
       .heading select:not([multiple]):not([size]) {
@@ -131,38 +155,64 @@ import { FormControl } from '@angular/forms';
   template: `
     <span class="caption">{{ label() }}{{ optional() ? ' (optional)' : '' }}</span>
     <button
-      #trigger
       type="button"
       class="trigger"
+      [class.empty]="!control().value"
       [attr.aria-label]="label() + ': ' + display()"
+      [attr.aria-invalid]="invalid() || null"
+      aria-haspopup="dialog"
       [attr.aria-expanded]="opened()"
       [disabled]="control().disabled"
-      (click)="toggle()"
+      (click)="open(calendar)"
     >
       <span>{{ display() }}</span
       ><span aria-hidden="true">▦</span>
     </button>
-    @if (opened()) {
-      <section
-        class="calendar"
-        [attr.aria-label]="label() + ' calendar'"
-        (keydown.escape)="opened.set(false); trigger.focus(); $event.stopPropagation()"
-      >
+    <dialog
+      #calendar
+      class="calendar"
+      [attr.aria-label]="label() + ' calendar'"
+      (close)="!calendar.open && opened.set(false)"
+    >
+      <div class="calendar-title">
+        <h2>{{ label() }}</h2>
+        <button
+          type="button"
+          class="icon-button"
+          aria-label="Close calendar"
+          autofocus
+          (click)="calendar.close()"
+        >
+          ×
+        </button>
+      </div>
+      @if (opened()) {
         <div class="heading">
-          <button type="button" aria-label="Previous month" (click)="move(-1)">‹</button>
+          <button
+            type="button"
+            aria-label="Previous month"
+            [disabled]="monthUnavailable(year(), month() - 1)"
+            (click)="move(-1)"
+          >
+            ‹
+          </button>
           <select
             aria-label="Month"
-            [value]="month()"
-            (change)="month.set(+$any($event.target).value)"
+            [ngModel]="month()"
+            (ngModelChange)="month.set(+$event)"
+            [ngModelOptions]="{ standalone: true }"
           >
             @for (name of months; track name; let i = $index) {
-              <option [value]="i">{{ name.slice(0, 3) }}</option>
+              <option [value]="i" [disabled]="monthUnavailable(year(), i)">
+                {{ name.slice(0, 3) }}
+              </option>
             }
           </select>
           <select
             aria-label="Year"
-            [value]="year()"
-            (change)="year.set(+$any($event.target).value)"
+            [ngModel]="year()"
+            (ngModelChange)="setYear(+$event)"
+            [ngModelOptions]="{ standalone: true }"
           >
             @for (y of years(); track y) {
               <option [value]="y">{{ y }}</option>
@@ -184,7 +234,7 @@ import { FormControl } from '@angular/forms';
                 [attr.aria-label]="day + ' ' + months[month()] + ' ' + year()"
                 [attr.aria-pressed]="iso(day) === control().value"
                 [disabled]="!!min() && iso(day) < min()"
-                (click)="pick(iso(day)); trigger.focus()"
+                (click)="selectDate(iso(day), calendar)"
               >
                 {{ day }}
               </button>
@@ -198,7 +248,7 @@ import { FormControl } from '@angular/forms';
             type="button"
             class="text-button"
             [disabled]="!!min() && today() < min()"
-            (click)="pick(today()); trigger.focus()"
+            (click)="selectDate(today(), calendar)"
           >
             Today
           </button>
@@ -207,22 +257,24 @@ import { FormControl } from '@angular/forms';
               type="button"
               class="text-button"
               [disabled]="!!min() && yesterday() < min()"
-              (click)="pick(yesterday()); trigger.focus()"
+              (click)="selectDate(yesterday(), calendar)"
             >
               Yesterday
             </button>
           }
           @if (optional()) {
-            <button type="button" class="text-button" (click)="pick(''); trigger.focus()">
+            <button
+              type="button"
+              class="text-button"
+              [disabled]="!control().value"
+              (click)="selectDate('', calendar)"
+            >
               Clear date
             </button>
           }
-          <button type="button" class="text-button" (click)="opened.set(false); trigger.focus()">
-            Close
-          </button>
         </div>
-      </section>
-    }
+      }
+    </dialog>
   `,
 })
 export class DatePickerComponent {
@@ -230,10 +282,11 @@ export class DatePickerComponent {
   label = input('Date');
   optional = input(false);
   min = input('');
+  invalid = input(false);
   today = input.required<string>();
   opened = signal(false);
   month = signal(0);
-  year = signal(2026);
+  year = signal(0);
   months = [
     'January',
     'February',
@@ -255,19 +308,32 @@ export class DatePickerComponent {
     const [y, m, d] = value.split('-').map(Number);
     return `${d} ${this.months[m - 1].slice(0, 3)} ${y}`;
   }
-  toggle() {
-    if (!this.opened()) {
-      const [y, m] = (this.control().value || this.min() || this.today()).split('-').map(Number);
-      this.year.set(y);
-      this.month.set(m - 1);
-    }
-    this.opened.update((value) => !value);
+  open(calendar: HTMLDialogElement) {
+    if (calendar.open) return;
+    const date = this.control().value || this.today();
+    const [year, month] = (date < this.min() ? this.min() : date).split('-').map(Number);
+    this.year.set(year);
+    this.month.set(month - 1);
+    this.opened.set(true);
+    calendar.showModal();
   }
   years() {
     const current = Number(this.today().slice(0, 4));
-    const start = Math.min(current - 100, this.year());
+    const start = this.min()
+      ? Number(this.min().slice(0, 4))
+      : Math.min(current - 100, this.year());
     const end = Math.max(current + 20, this.year());
     return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+  }
+  monthUnavailable(year: number, month: number) {
+    if (!this.min()) return false;
+    const [minYear, minMonth] = this.min().split('-').map(Number);
+    return year * 12 + month < minYear * 12 + minMonth - 1;
+  }
+  setYear(year: number) {
+    this.year.set(year);
+    if (this.monthUnavailable(year, this.month()))
+      this.month.set(Number(this.min().slice(5, 7)) - 1);
   }
   iso(day: number) {
     return `${this.year()}-${String(this.month() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
@@ -278,6 +344,7 @@ export class DatePickerComponent {
     return [...Array(offset).fill(0), ...Array.from({ length: count }, (_, i) => i + 1)];
   }
   move(delta: number) {
+    if (this.monthUnavailable(this.year(), this.month() + delta)) return;
     const date = new Date(Date.UTC(this.year(), this.month() + delta, 1));
     this.year.set(date.getUTCFullYear());
     this.month.set(date.getUTCMonth());
@@ -293,5 +360,9 @@ export class DatePickerComponent {
     this.control().markAsDirty();
     this.control().markAsTouched();
     this.opened.set(false);
+  }
+  selectDate(value: string, calendar: HTMLDialogElement) {
+    this.pick(value);
+    if (!this.opened()) calendar.close();
   }
 }

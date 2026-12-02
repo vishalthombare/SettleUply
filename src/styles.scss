@@ -1380,59 +1380,44 @@ td .text-button {
 .row-actions button {
   font-size: 11px;
 }
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: #13231bd0;
-  backdrop-filter: blur(4px);
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 25px;
-}
-.action-sheet {
-  background: var(--paper);
-  border-radius: 20px;
-  padding: 10px 26px 30px;
-  width: min(100%, 480px);
-  max-height: 90dvh;
-  overflow: auto;
-  box-shadow: 0 20px 100px #0003;
-}
-.action-sheet .section-heading {
-  padding-left: 0;
-  padding-right: 0;
-  margin-bottom: 12px;
-}
 .action-option {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 18px 12px;
-  border-bottom: 1px solid var(--line);
-}
-.action-option:hover {
-  background: #eaf0de;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 12px;
   border-radius: 10px;
 }
+.action-option + .action-option {
+  margin-top: 3px;
+}
+.action-option:hover,
+.action-option:focus-visible {
+  background: #edf3e5;
+  outline-offset: -2px;
+}
 .action-option > span:first-child {
-  font-size: 28px;
-  width: 30px;
-  text-align: center;
-  color: #6c8550;
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--green);
+  font-size: 20px;
 }
 .action-option > div {
   flex: 1;
+  min-width: 0;
 }
 .action-option strong {
   font-size: 14px;
 }
 .action-option small {
   display: block;
-  color: var(--muted);
-  font-size: 11px;
-  margin-top: 6px;
+  color: var(--muted-strong);
+  font-size: 12px;
+  margin-top: 4px;
 }
 .toast {
   position: fixed;
@@ -2090,17 +2075,6 @@ dd {
   .admin-stats span {
     min-height: 0;
   }
-  .modal-backdrop {
-    padding: 14px;
-    align-items: flex-end;
-  }
-  .action-sheet {
-    border-radius: 20px;
-    max-height: 88dvh;
-    padding: 8px 22px 25px;
-    width: 100%;
-    margin-bottom: env(safe-area-inset-bottom);
-  }
   .toast {
     bottom: 90px;
     width: max-content;
@@ -2262,13 +2236,42 @@ input[type='date'] {
 .transaction-form-page {
   display: block;
   min-width: 0;
+  max-width: 800px;
+  margin-inline: auto;
+}
+.transaction-form-page .page-heading {
+  margin-bottom: 20px;
+}
+.transaction-form-page .page-heading h1 {
+  font-size: clamp(28px, 3vw, 38px);
+  margin-bottom: 8px;
+}
+.transaction-form-page .form-panel {
+  max-width: none;
+  padding: clamp(16px, 3vw, 28px);
 }
 .transaction-form-page .form-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
+  gap: 14px 18px;
+}
+.transaction-form-page .amount-grid {
+  grid-template-columns: minmax(0, 2fr) minmax(120px, 1fr);
+  margin-bottom: 16px;
 }
 .transaction-form-page .form-grid > * {
   min-width: 0;
+}
+.transaction-form-page .form-grid label {
+  margin-bottom: 0;
+}
+.transaction-form-page .full-field {
+  grid-column: 1 / -1;
+}
+.transaction-form-page .person-field .text-button {
+  margin-top: 2px;
+  padding-inline: 0;
+  font-size: 12px;
 }
 .transaction-form-page input,
 .transaction-form-page select,
@@ -2279,33 +2282,78 @@ input[type='date'] {
 .transaction-form-page #amount-words {
   overflow-wrap: anywhere;
   font-size: 12px;
+  color: var(--muted-strong);
+  margin: 6px 0 0;
+}
+.transaction-form-page #amount-words:empty {
+  display: none;
+}
+.transaction-form-page .money-field {
+  height: 44px;
+  padding: 7px 12px;
+  font-size: clamp(20px, 3vw, 24px);
+  font-variant-numeric: tabular-nums;
+}
+.transaction-form-page .record-dates {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 16px;
+}
+.transaction-form-page .field-error {
+  color: var(--danger);
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+.transaction-form-page .additional-details {
+  margin-top: 18px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.transaction-form-page .additional-details summary {
+  min-height: 44px;
+  padding-block: 12px;
+}
+.transaction-form-page .record-notifications {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+  min-width: 0;
+  margin: 16px 0 0;
+  padding: 0 12px;
+}
+.transaction-form-page .record-notifications .toggle {
+  min-height: 32px;
+  margin: 4px 0 !important;
+}
+.transaction-form-page .form-actions {
+  padding-top: 16px;
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.transaction-form-page .segmented {
+  margin-bottom: 18px;
 }
 .transaction-form-page .segmented button {
   min-width: 0;
   white-space: normal;
 }
 @media (max-width: 600px) {
-  .transaction-form-page .form-panel {
-    padding: 18px 14px;
-  }
   .transaction-form-page .form-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0;
+    gap: 12px;
   }
-  .transaction-form-page .segmented {
-    margin-bottom: 18px;
+  .transaction-form-page .amount-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(82px, 28%);
   }
   .transaction-form-page .segmented button {
     font-size: 11px;
     min-height: 44px;
     padding: 8px 5px;
   }
-  .transaction-form-page .money-field {
-    font-size: 24px;
-    padding: 12px;
-  }
-  .transaction-form-page .page-heading h1 {
-    font-size: 28px;
+  .transaction-form-page .amount-grid select {
+    padding-inline: 9px 25px;
+    background-position: right 6px center;
   }
   .transaction-form-page .form-actions {
     gap: 10px;

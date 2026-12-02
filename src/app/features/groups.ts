@@ -1,3 +1,4 @@
+import { ActionDialogComponent } from '../shared/action-dialog';
 import { Confirmation } from '../shared/confirmation';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
@@ -174,6 +175,7 @@ export class GroupForm {
 @Component({
   standalone: true,
   imports: [
+    ActionDialogComponent,
     RouterLink,
     FormsModule,
     ReactiveFormsModule,
@@ -327,45 +329,33 @@ export class GroupForm {
     @if (error()) {
       <p class="form-error" role="alert">{{ error() }}</p>
     }
-    @if (showMember()) {
-      <div class="modal-backdrop">
-        <section class="action-sheet" role="dialog" aria-modal="true" aria-label="Group member">
-          <div class="section-heading">
-            <h2>{{ memberId ? 'Edit member' : 'Add a member' }}</h2>
-            <button class="icon-button" aria-label="Close" (click)="showMember.set(false)">
-              ×
-            </button>
-          </div>
-          <form [formGroup]="memberForm" (ngSubmit)="saveMember()">
-            <label>Display name<input formControlName="display_name" /></label>
-            @if (!memberId) {
-              <label
-                >Existing contact<select formControlName="contact_id">
-                  <option [ngValue]="null">Manual or registered person</option>
-                  @for (c of contacts(); track c.id) {
-                    <option [ngValue]="c.id">{{ c.name }}</option>
-                  }
-                </select></label
-              ><label
-                >Registered account email <small>(optional)</small
-                ><input formControlName="registered_email" type="email"
-              /></label>
-            }
-            <label>Email<input formControlName="email" type="email" /></label
-            ><label>Phone<input formControlName="phone" /></label
-            ><label class="toggle"
-              ><input type="checkbox" formControlName="is_active" />Active member</label
-            >
-            @if (memberError()) {
-              <p class="form-error" role="alert">{{ memberError() }}</p>
-            }
-            <button class="primary full" [disabled]="busy() || memberForm.invalid">
-              Save member
-            </button>
-          </form>
-        </section>
-      </div>
-    }`,
+    <app-action-dialog [title]="memberId ? 'Edit member' : 'Add a member'" [(open)]="showMember">
+      <form [formGroup]="memberForm" (ngSubmit)="saveMember()">
+        <label>Display name<input formControlName="display_name" /></label>
+        @if (!memberId) {
+          <label
+            >Existing contact<select formControlName="contact_id">
+              <option [ngValue]="null">Manual or registered person</option>
+              @for (c of contacts(); track c.id) {
+                <option [ngValue]="c.id">{{ c.name }}</option>
+              }
+            </select></label
+          ><label
+            >Registered account email <small>(optional)</small
+            ><input formControlName="registered_email" type="email"
+          /></label>
+        }
+        <label>Email<input formControlName="email" type="email" /></label
+        ><label>Phone<input formControlName="phone" /></label
+        ><label class="toggle"
+          ><input type="checkbox" formControlName="is_active" />Active member</label
+        >
+        @if (memberError()) {
+          <p class="form-error" role="alert">{{ memberError() }}</p>
+        }
+        <button class="primary full" [disabled]="busy() || memberForm.invalid">Save member</button>
+      </form>
+    </app-action-dialog>`,
 })
 export class GroupPage {
   private confirmation = inject(Confirmation);

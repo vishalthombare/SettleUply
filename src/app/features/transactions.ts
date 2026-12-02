@@ -19,161 +19,170 @@ import {
 @Component({
   standalone: true,
   host: { class: 'transaction-form-page' },
-  imports: [ReactiveFormsModule, RouterLink, StateComponent, DatePickerComponent],
+  imports: [ReactiveFormsModule, FormsModule, RouterLink, StateComponent, DatePickerComponent],
   template: ` <a class="back-link" routerLink="/activity">← Activity</a>
     <div class="page-heading">
       <div>
-        <span class="eyebrow">A LITTLE RECORD GOES A LONG WAY</span>
         <h1>{{ title() }}</h1>
-        <p>
-          {{
-            form.controls.transaction_type.value === 'PERSONAL_EXPENSE'
-              ? 'Keep track of something you spent.'
-              : 'Record a new loan. For money returned, use Receive repayment or Repay this person on the person’s page.'
-          }}
-        </p>
+        @if (!id && form.controls.transaction_type.value !== 'PERSONAL_EXPENSE') {
+          <p>To record a repayment, open the person’s page and choose the repayment action.</p>
+        }
       </div>
     </div>
-    @if (!ready() && !error()) {
-      <app-state [loading]="true" />
-    }
-    @if (!ready() && error()) {
-      <app-state [error]="error()" (retry)="load()" />
-    }
-    <form class="panel form-panel" [formGroup]="form" (ngSubmit)="save()">
-      <div class="segmented">
-        @for (t of types; track t.value) {
-          <button
-            type="button"
-            [class.selected]="form.controls.transaction_type.value === t.value"
-            (click)="setType(t.value)"
-          >
-            {{ t.label }}
-          </button>
-        }
-      </div>
-      <div class="form-grid">
-        <label
-          >Amount<input
-            class="money-field"
-            [value]="formattedAmount()"
-            (input)="enterAmount($event)"
-            (blur)="form.controls.amount.markAsTouched()"
-            aria-describedby="amount-words"
-            inputmode="decimal"
-            placeholder="0.00"
-            required /></label
-        ><label
-          >Currency<select formControlName="currency">
-            @for (c of currencies(); track c) {
-              <option [value]="c">{{ c }}</option>
-            }
-          </select></label
-        >
-      </div>
-      <p id="amount-words" class="muted" aria-live="polite">{{ amountInWords() }}</p>
-      @if (form.controls.transaction_type.value !== 'PERSONAL_EXPENSE') {
-        <label
-          >Person<select formControlName="contact_id">
-            <option [ngValue]="null">Choose a person</option>
-            @for (p of contacts(); track p.id) {
-              <option [ngValue]="p.id">{{ p.name }}</option>
-            }
-          </select></label
-        ><button type="button" class="text-button" (click)="addPerson()" [disabled]="!ready()">
-          + Add a new person
-        </button>
-      }
-      <label
-        >Purpose<select [value]="purposeChoice" (change)="choosePurpose($any($event.target).value)">
-          <option value="">Choose a purpose</option>
-          @for (purpose of purposes(); track purpose) {
-            <option [value]="purpose">{{ purpose }}</option>
+    @if (!ready()) {
+      <app-state [loading]="!error()" [error]="error()" (retry)="load()" />
+    } @else {
+      <form class="panel form-panel" [formGroup]="form" (ngSubmit)="save()">
+        <div class="segmented" role="group" aria-label="Record type">
+          @for (t of types; track t.value) {
+            <button
+              type="button"
+              [class.selected]="form.controls.transaction_type.value === t.value"
+              [attr.aria-pressed]="form.controls.transaction_type.value === t.value"
+              (click)="setType(t.value)"
+            >
+              {{ t.label }}
+            </button>
           }
-          <option value="Other">Other</option>
-        </select></label
-      >
-      @if (purposeChoice === 'Other') {
-        <label
-          >Describe the purpose<input
-            formControlName="purpose"
-            maxlength="200"
-            placeholder="What was it for?"
-            required
-        /></label>
-      }
-      <div class="form-grid">
-        <label
-          >Category<select formControlName="category_id">
-            <option [ngValue]="null">
-              {{
-                !ready()
-                  ? 'Loading categories…'
-                  : categories().length
-                    ? 'No category (optional)'
-                    : 'No categories available'
-              }}
-            </option>
-            @for (c of categories(); track c.id) {
-              <option [ngValue]="c.id">{{ c.name }}</option>
-            }
-          </select></label
-        ><label
-          >Payment method<select formControlName="payment_method_id">
-            <option [ngValue]="null">
-              {{
-                !ready()
-                  ? 'Loading payment methods…'
-                  : methods().length
-                    ? 'Not specified (optional)'
-                    : 'No payment methods available'
-              }}
-            </option>
-            @for (p of methods(); track p.id) {
-              <option [ngValue]="p.id">{{ p.name }}</option>
-            }
-          </select></label
-        >
-        <app-date-picker
-          label="Date"
-          [control]="form.controls.transaction_date"
-          [today]="today()"
-        />
-        @if (form.controls.transaction_type.value !== 'PERSONAL_EXPENSE') {
-          <app-date-picker
-            label="Due date"
-            [control]="form.controls.due_date"
-            [today]="today()"
-            [optional]="true"
-            [min]="form.controls.transaction_date.value || ''"
-          />
-        }
-      </div>
-      <details class="additional-details">
-        <summary>Additional details (optional)</summary>
-        <label>Description<textarea formControlName="description" rows="3"></textarea></label
-        ><label>Reference number<input formControlName="reference_number" /></label>
-      </details>
-      @if (form.controls.transaction_type.value !== 'PERSONAL_EXPENSE') {
-        <fieldset>
-          <legend>Notify this person</legend>
-          <label class="toggle"
-            ><input type="checkbox" formControlName="notify_email" />Email notification</label
-          ><label class="toggle"
-            ><input type="checkbox" formControlName="notify_sms" />SMS notification</label
+        </div>
+        <div class="form-grid amount-grid">
+          <div>
+            <label
+              >Amount<input
+                class="money-field"
+                [value]="formattedAmount()"
+                (input)="enterAmount($event)"
+                (blur)="finishAmountEntry()"
+                aria-describedby="amount-words"
+                inputmode="decimal"
+                placeholder="0.00"
+                required
+            /></label>
+            <p id="amount-words" aria-live="polite">{{ amountInWords() }}</p>
+          </div>
+          <label
+            >Currency<select formControlName="currency">
+              @for (c of currencies(); track c) {
+                <option [value]="c">{{ c }}</option>
+              }
+            </select></label
           >
-        </fieldset>
-      }
-      @if (error()) {
-        <p class="form-error" role="alert">{{ error() }}</p>
-      }
-      <div class="form-actions">
-        <a class="button secondary" routerLink="/activity">Cancel</a
-        ><button class="primary" [disabled]="busy() || form.invalid || !ready()">
-          {{ busy() ? 'Saving…' : 'Save record' }}
-        </button>
-      </div>
-    </form>`,
+        </div>
+        <div class="form-grid">
+          @if (form.controls.transaction_type.value !== 'PERSONAL_EXPENSE') {
+            <div class="person-field">
+              <label
+                >Person<select formControlName="contact_id">
+                  <option [ngValue]="null">Choose a person</option>
+                  @for (p of contacts(); track p.id) {
+                    <option [ngValue]="p.id">{{ p.name }}</option>
+                  }
+                </select></label
+              ><button type="button" class="text-button" (click)="addPerson()" [disabled]="busy()">
+                + Add person
+              </button>
+            </div>
+          }
+          <label [class.full-field]="form.controls.transaction_type.value === 'PERSONAL_EXPENSE'"
+            >Purpose<select
+              aria-required="true"
+              [ngModel]="purposeChoice"
+              (ngModelChange)="choosePurpose($event)"
+              [ngModelOptions]="{ standalone: true }"
+            >
+              <option value="">Choose a purpose</option>
+              @for (purpose of purposes(); track purpose) {
+                <option [value]="purpose">{{ purpose }}</option>
+              }
+              <option value="Other">Other</option>
+            </select></label
+          >
+          @if (purposeChoice === 'Other') {
+            <label class="full-field"
+              >Describe the purpose<input
+                formControlName="purpose"
+                maxlength="200"
+                placeholder="What was it for?"
+                required
+            /></label>
+          }
+          <label
+            >Category<select formControlName="category_id">
+              <option [ngValue]="null">
+                {{ categories().length ? 'No category (optional)' : 'No categories available' }}
+              </option>
+              @for (c of categories(); track c.id) {
+                <option [ngValue]="c.id">{{ c.name }}</option>
+              }
+            </select></label
+          ><label
+            >Payment method<select formControlName="payment_method_id">
+              <option [ngValue]="null">
+                {{ methods().length ? 'Not specified (optional)' : 'No payment methods available' }}
+              </option>
+              @for (p of methods(); track p.id) {
+                <option [ngValue]="p.id">{{ p.name }}</option>
+              }
+            </select></label
+          >
+        </div>
+        <div class="form-grid record-dates">
+          <app-date-picker
+            label="Transaction date"
+            [control]="form.controls.transaction_date"
+            [today]="today()"
+          />
+          @if (form.controls.transaction_type.value !== 'PERSONAL_EXPENSE') {
+            <div>
+              <app-date-picker
+                label="Due date"
+                [control]="form.controls.due_date"
+                [today]="today()"
+                [optional]="true"
+                [min]="form.controls.transaction_date.value || ''"
+                [invalid]="invalidDueDate()"
+              />
+              @if (invalidDueDate()) {
+                <p class="field-error" role="alert">
+                  Choose a due date on or after the transaction date.
+                </p>
+              }
+            </div>
+          }
+        </div>
+        <details
+          class="additional-details"
+          [open]="!!(form.controls.description.value || form.controls.reference_number.value)"
+        >
+          <summary>Additional details (optional)</summary>
+          <label>Description<textarea formControlName="description" rows="3"></textarea></label
+          ><label>Reference number<input formControlName="reference_number" /></label>
+        </details>
+        @if (form.controls.transaction_type.value !== 'PERSONAL_EXPENSE') {
+          <fieldset class="record-notifications">
+            <legend>Notify this person</legend>
+            <label class="toggle"
+              ><input type="checkbox" formControlName="notify_email" />Email notification</label
+            ><label class="toggle"
+              ><input type="checkbox" formControlName="notify_sms" />SMS notification</label
+            >
+          </fieldset>
+        }
+        @if (error()) {
+          <p class="form-error" role="alert">{{ error() }}</p>
+        }
+        <div class="form-actions">
+          <a class="button secondary" routerLink="/activity">Cancel</a
+          ><button
+            class="primary"
+            type="submit"
+            [disabled]="busy() || form.invalid || invalidDueDate()"
+          >
+            {{ busy() ? 'Saving…' : id ? 'Save changes' : 'Save record' }}
+          </button>
+        </div>
+      </form>
+    }`,
 })
 export class TransactionForm {
   private api = inject(Api);
@@ -222,8 +231,9 @@ export class TransactionForm {
   }
   title() {
     return this.id
-      ? 'Edit your record.'
-      : this.types.find((t) => t.value === this.form.controls.transaction_type.value)?.label + '.';
+      ? 'Edit record'
+      : this.types.find((t) => t.value === this.form.controls.transaction_type.value)?.label ||
+          'Add record';
   }
   setType(value: string) {
     this.form.controls.transaction_type.setValue(value);
@@ -301,24 +311,35 @@ export class TransactionForm {
       input.value = this.formattedAmount();
       return;
     }
-    this.form.controls.amount.setValue(raw);
+    const leadingDecimal = raw.startsWith('.');
+    const digitsBeforeCaret = before + (leadingDecimal && before > 0 ? 1 : 0);
+    this.form.controls.amount.setValue(leadingDecimal ? '0' + raw : raw);
     this.form.controls.amount.markAsDirty();
     input.value = this.formattedAmount();
     let caret = 0,
       seen = 0;
-    while (caret < input.value.length && seen < before) {
+    while (caret < input.value.length && seen < digitsBeforeCaret) {
       if (input.value[caret] !== ',') seen++;
       caret++;
     }
     input.setSelectionRange(caret, caret);
   }
+  finishAmountEntry() {
+    const amount = this.form.controls.amount;
+    if (amount.value?.endsWith('.')) amount.setValue(amount.value.slice(0, -1));
+    amount.markAsTouched();
+  }
   today() {
     return this.preferences.today();
   }
-  setDate(offset: number) {
-    const date = new Date(this.preferences.today() + 'T12:00:00Z');
-    date.setUTCDate(date.getUTCDate() + offset);
-    this.form.controls.transaction_date.setValue(date.toISOString().slice(0, 10));
+  invalidDueDate() {
+    const { due_date, transaction_date, transaction_type } = this.form.controls;
+    return (
+      transaction_type.value !== 'PERSONAL_EXPENSE' &&
+      !!due_date.value &&
+      !!transaction_date.value &&
+      due_date.value < transaction_date.value
+    );
   }
   async addPerson() {
     this.draft.value = this.form.getRawValue();
@@ -349,6 +370,7 @@ export class TransactionForm {
         const tx = await this.api.get<Transaction>(`/transactions/${this.id}`);
         this.form.patchValue({
           ...tx,
+          amount: tx.amount.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''),
           description: tx.description || '',
           reference_number: tx.reference_number || '',
           due_date: tx.due_date || '',
@@ -381,11 +403,7 @@ export class TransactionForm {
       this.error.set('Choose a person.');
       return;
     }
-    if (
-      value.transaction_type !== 'PERSONAL_EXPENSE' &&
-      value.due_date &&
-      value.due_date < value.transaction_date!
-    ) {
+    if (this.invalidDueDate()) {
       this.error.set('Due date cannot be before the transaction date.');
       return;
     }

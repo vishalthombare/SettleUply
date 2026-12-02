@@ -1,3 +1,4 @@
+import { ActionDialogComponent } from '../shared/action-dialog';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Auth } from '../core/auth';
@@ -8,6 +9,7 @@ import { NotificationPreviewComponent } from './notification-preview';
 @Component({
   standalone: true,
   imports: [
+    ActionDialogComponent,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
@@ -322,42 +324,29 @@ import { NotificationPreviewComponent } from './notification-preview';
     @if (!auth.isAdmin()) {
       <button class="fab" aria-label="Add a financial record" (click)="actions.set(true)">+</button>
     }
-    @if (!auth.isAdmin() && actions()) {
-      <div class="modal-backdrop" (click)="actions.set(false)">
-        <section
-          class="action-sheet"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Add new"
-          (click)="$event.stopPropagation()"
-          (keydown.escape)="actions.set(false)"
-        >
-          <div class="section-heading">
-            <h2>What’s happening?</h2>
-            <button class="icon-button" aria-label="Close" (click)="actions.set(false)">×</button>
-          </div>
-          @if (actionError()) {
-            <p class="form-error padded" role="alert">{{ actionError() }}</p>
-          }
-          @if (openingAction()) {
-            <p class="padded muted" role="status">Opening {{ openingAction() }}…</p>
-          }
-          @for (action of quickActions; track action.label) {
-            <a
-              class="action-option"
-              [attr.href]="actionUrl(action)"
-              [attr.aria-disabled]="openingAction() ? true : null"
-              (click)="openAction($event, action)"
-              ><span>{{ action.icon }}</span>
-              <div>
-                <strong>{{ action.label }}</strong
-                ><small>{{ action.hint }}</small>
-              </div>
-              <span>↗</span></a
-            >
-          }
-        </section>
-      </div>
+    @if (!auth.isAdmin()) {
+      <app-action-dialog title="Add new" [(open)]="actions">
+        @if (actionError()) {
+          <p class="form-error padded" role="alert">{{ actionError() }}</p>
+        }
+        @if (openingAction()) {
+          <p class="padded muted" role="status">Opening {{ openingAction() }}…</p>
+        }
+        @for (action of quickActions; track action.label) {
+          <a
+            class="action-option"
+            [attr.href]="actionUrl(action)"
+            [attr.aria-disabled]="openingAction() ? true : null"
+            (click)="openAction($event, action)"
+            ><span>{{ action.icon }}</span>
+            <div>
+              <strong>{{ action.label }}</strong
+              ><small>{{ action.hint }}</small>
+            </div>
+            <span>↗</span></a
+          >
+        }
+      </app-action-dialog>
     }
   </div>`,
 })

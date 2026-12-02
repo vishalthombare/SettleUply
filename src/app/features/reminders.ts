@@ -1,3 +1,4 @@
+import { ActionDialogComponent } from '../shared/action-dialog';
 import { Confirmation } from '../shared/confirmation';
 import { NotificationDetailComponent } from '../shared/notification-detail';
 import { Component, inject, signal } from '@angular/core';
@@ -16,6 +17,7 @@ import {
 @Component({
   standalone: true,
   imports: [
+    ActionDialogComponent,
     ReactiveFormsModule,
     RouterLink,
     StateComponent,
@@ -66,53 +68,38 @@ import {
         />
       </section>
     }
-    @if (showForm()) {
-      <div class="modal-backdrop">
-        <section class="action-sheet" role="dialog" aria-modal="true" aria-label="Reminder">
-          <div class="section-heading">
-            <h2>{{ id ? 'Edit reminder' : 'Create reminder' }}</h2>
-            <button class="icon-button" aria-label="Close" (click)="showForm.set(false)">×</button>
-          </div>
-          <form [formGroup]="form" (ngSubmit)="save()">
-            <label
-              >Transaction<select formControlName="transaction_id">
-                <option [ngValue]="null">Choose a transaction</option>
-                @for (t of transactions(); track t.id) {
-                  <option [ngValue]="t.id">
-                    {{ t.purpose }} · {{ t.outstanding_amount | money: t.currency }}
-                  </option>
-                }
-              </select></label
-            ><label
-              >Type<select formControlName="reminder_type">
-                @for (type of types; track type) {
-                  <option [value]="type">{{ type | pretty }}</option>
-                }
-              </select></label
-            ><label
-              >Scheduled time (device timezone)<input
-                type="datetime-local"
-                formControlName="scheduled_at" /></label
-            ><label
-              >Repeat every days <small>(optional)</small
-              ><input
-                type="number"
-                min="1"
-                max="365"
-                formControlName="repeat_interval_days" /></label
-            ><label class="toggle"
-              ><input type="checkbox" formControlName="email_enabled" />Email</label
-            ><label class="toggle"
-              ><input type="checkbox" formControlName="sms_enabled" />SMS</label
-            >
-            @if (formError()) {
-              <p class="form-error" role="alert">{{ formError() }}</p>
+    <app-action-dialog [title]="id ? 'Edit reminder' : 'Create reminder'" [(open)]="showForm">
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <label
+          >Transaction<select formControlName="transaction_id">
+            <option [ngValue]="null">Choose a transaction</option>
+            @for (t of transactions(); track t.id) {
+              <option [ngValue]="t.id">
+                {{ t.purpose }} · {{ t.outstanding_amount | money: t.currency }}
+              </option>
             }
-            <button class="primary full" [disabled]="busy() || form.invalid">Save reminder</button>
-          </form>
-        </section>
-      </div>
-    }`,
+          </select></label
+        ><label
+          >Type<select formControlName="reminder_type">
+            @for (type of types; track type) {
+              <option [value]="type">{{ type | pretty }}</option>
+            }
+          </select></label
+        ><label
+          >Scheduled time (device timezone)<input
+            type="datetime-local"
+            formControlName="scheduled_at" /></label
+        ><label
+          >Repeat every days <small>(optional)</small
+          ><input type="number" min="1" max="365" formControlName="repeat_interval_days" /></label
+        ><label class="toggle"><input type="checkbox" formControlName="email_enabled" />Email</label
+        ><label class="toggle"><input type="checkbox" formControlName="sms_enabled" />SMS</label>
+        @if (formError()) {
+          <p class="form-error" role="alert">{{ formError() }}</p>
+        }
+        <button class="primary full" [disabled]="busy() || form.invalid">Save reminder</button>
+      </form>
+    </app-action-dialog>`,
 })
 export class RemindersPage {
   private confirmation = inject(Confirmation);
