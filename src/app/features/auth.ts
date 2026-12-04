@@ -95,7 +95,7 @@ import { PasswordFieldComponent } from '../shared/password-field';
             }
             @if (error()) {
               <p class="form-error" role="alert">{{ error() }}</p>
-            } @else if (form.invalid && form.touched) {
+            } @else if (!busy() && form.invalid && form.touched) {
               <p class="form-error" role="alert">{{ validationMessage() }}</p>
             }
             <button class="primary full" [disabled]="busy() || form.invalid">
