@@ -147,16 +147,16 @@ class GroupService(Repository):
 
     async def save_expense(self, user_id, group_id, data, expense_id=None, preview=False):
         await self.access(user_id, group_id, write=True, lock=True)
-        await self.financial_references(data, user_id)
+        expense = await self.db.scalar(select(GroupExpense).where(GroupExpense.id == expense_id, GroupExpense.group_id == group_id, GroupExpense.deleted_at.is_(None)).with_for_update()) if expense_id else GroupExpense(group_id=group_id, created_by_user_id=user_id)
+        if expense is None:
+            raise AppError(404, 'Expense not found')
+        await self.financial_references(data, user_id, expense if expense_id else None)
         active = set((await self.db.scalars(select(GroupMember.id).where(GroupMember.group_id == group_id, GroupMember.is_active.is_(True)))).all())
         shares = GroupSplitService.calculate(data.amount, data.currency, data.split_type, data.splits)
         if data.paid_by_member_id not in active or not set(shares).issubset(active):
             raise AppError(422, 'Payer and split members must be active members of this group')
         if preview:
             return [{'group_member_id': key, 'share_amount': value} for key, value in shares.items()]
-        expense = await self.db.scalar(select(GroupExpense).where(GroupExpense.id == expense_id, GroupExpense.group_id == group_id, GroupExpense.deleted_at.is_(None)).with_for_update()) if expense_id else GroupExpense(group_id=group_id, created_by_user_id=user_id)
-        if expense is None:
-            raise AppError(404, 'Expense not found')
         if expense_id:
             if await self.db.scalar(select(func.count()).select_from(ExpenseSplit).where(ExpenseSplit.group_expense_id == expense_id, ExpenseSplit.settled_amount > 0)):
                 raise AppError(409, 'Settled expense cannot be edited')

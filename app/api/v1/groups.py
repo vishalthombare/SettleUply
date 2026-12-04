@@ -67,8 +67,8 @@ async def expenses(group_id: int, db: DB, user: CurrentUser, pagination: Annotat
 
 
 @router.post('/{group_id}/expenses/preview', tags=['group-expenses'])
-async def preview(group_id: int, data: GroupExpenseInput, db: DB, user: CurrentUser):
-    return ok(await GroupService(db).save_expense(user.id, group_id, data, preview=True))
+async def preview(group_id: int, data: GroupExpenseInput, db: DB, user: CurrentUser, expense_id: int | None = None):
+    return ok(await GroupService(db).save_expense(user.id, group_id, data, expense_id=expense_id, preview=True))
 
 
 @router.post('/{group_id}/expenses', status_code=201, tags=['group-expenses'])

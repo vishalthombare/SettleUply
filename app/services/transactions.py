@@ -21,7 +21,6 @@ def validate_precision(amount, currency):
 class TransactionService(Repository):
     async def save(self, user_id, data, resource_id=None):
         validate_precision(data.amount, data.currency)
-        await self.financial_references(data, user_id)
         if data.transaction_type == TT.PERSONAL_EXPENSE:
             if data.contact_id is not None:
                 raise AppError(422, 'Personal expenses cannot have a contact')
@@ -34,6 +33,7 @@ class TransactionService(Repository):
         if data.due_date and data.due_date < data.transaction_date:
             raise AppError(422, 'Due date cannot precede transaction date')
         obj = await self.owned(Transaction, resource_id, user_id, lock=True) if resource_id else Transaction(user_id=user_id)
+        await self.financial_references(data, user_id, obj if resource_id else None)
         balance = BalanceCalculationService(self.db)
         paid = await balance.settled(obj.id) if resource_id else Decimal('0')
         if paid > 0:

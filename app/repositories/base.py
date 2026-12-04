@@ -28,9 +28,11 @@ class Repository:
             raise AppError(422, 'Invalid category or payment method')
         return obj
 
-    async def financial_references(self, data, user_id):
-        await self.catalog(Category, data.category_id, user_id)
-        await self.catalog(PaymentMethod, data.payment_method_id, user_id)
+    async def financial_references(self, data, user_id, previous=None):
+        if previous is None or data.category_id != previous.category_id:
+            await self.catalog(Category, data.category_id, user_id)
+        if previous is None or data.payment_method_id != previous.payment_method_id:
+            await self.catalog(PaymentMethod, data.payment_method_id, user_id)
 
     async def page(self, query, page=1, page_size=20):
         total = await self.db.scalar(select(func.count()).select_from(query.order_by(None).subquery()))

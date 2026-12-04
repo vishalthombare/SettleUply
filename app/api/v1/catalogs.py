@@ -1,6 +1,6 @@
 from typing import Annotated
 from fastapi import APIRouter, Query, Depends
-from app.api.dependencies import DB, CurrentUser
+from app.api.dependencies import DB, CurrentUser, AdminUser
 from app.schemas.inputs import ContactInput, FavouriteInput, CatalogInput, PageParams
 from app.services.catalogs import ContactService, CatalogService
 from app.services.ledger import LedgerService
@@ -55,15 +55,21 @@ async def ledger(resource_id: int, db: DB, user: CurrentUser, pagination: Annota
 def catalog_routes(path, model):
     async def listing(db: DB, user: CurrentUser, pagination: Annotated[PageParams, Depends()]):
         return ok(await CatalogService(db).list(model, user.id, pagination.page, pagination.page_size))
-    async def create(data: CatalogInput, db: DB, user: CurrentUser):
-        return ok(await CatalogService(db).save(model, user.id, data))
-    async def update(resource_id: int, data: CatalogInput, db: DB, user: CurrentUser):
-        return ok(await CatalogService(db).save(model, user.id, data, resource_id))
-    async def remove(resource_id: int, db: DB, user: CurrentUser):
-        await CatalogService(db).archive(model, user.id, resource_id)
-        return ok(message='Archived')
-    for suffix, endpoint, methods, code in [('', listing, ['GET'], 200), ('', create, ['POST'], 201), ('/{resource_id}', update, ['PATCH'], 200), ('/{resource_id}', remove, ['DELETE'], 200)]:
-        router.add_api_route(path + suffix, endpoint, methods=methods, status_code=code, tags=[path[1:]], name=f'{methods[0]}_{path[1:]}')
+
+    async def admin_listing(db: DB, user: AdminUser, pagination: Annotated[PageParams, Depends()]):
+        return ok(await CatalogService(db).list_shared(model, pagination.page, pagination.page_size))
+
+    async def create(data: CatalogInput, db: DB, user: AdminUser):
+        return ok(await CatalogService(db).save_shared(model, data))
+
+    async def update(resource_id: int, data: CatalogInput, db: DB, user: AdminUser):
+        return ok(await CatalogService(db).save_shared(model, data, resource_id))
+
+    tag = path[1:]
+    router.add_api_route(path, listing, methods=['GET'], tags=[tag], name=f'list_{tag}')
+    router.add_api_route('/admin' + path, admin_listing, methods=['GET'], tags=['admin'], name=f'admin_list_{tag}')
+    router.add_api_route('/admin' + path, create, methods=['POST'], status_code=201, tags=['admin'], name=f'admin_create_{tag}')
+    router.add_api_route('/admin' + path + '/{resource_id}', update, methods=['PATCH'], tags=['admin'], name=f'admin_update_{tag}')
 
 
 catalog_routes('/categories', Category)

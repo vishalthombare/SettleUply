@@ -1,4 +1,4 @@
-from sqlalchemy import select, or_, func
+from sqlalchemy import select, or_, func, text
 from app.models import Contact, Transaction, User
 from app.models.enums import TransactionType as TT, TransactionStatus as TS
 from app.services.balances import BalanceCalculationService
@@ -95,19 +95,42 @@ class ContactService(Repository):
         await self.db.commit()
 
 
+def catalog_name_key(name: str) -> str:
+    return name.strip().casefold()
+
+
+async def lock_shared_catalogs(db):
+    # Serialize name checks with other admin writes and the catalog seed.
+    if db.get_bind().dialect.name == 'postgresql':
+        await db.execute(text('SELECT pg_advisory_xact_lock(723451)'))
+
+
 class CatalogService(Repository):
     async def list(self, model, user_id, page, page_size):
-        return await self.page(select(model).where(or_(model.user_id == user_id, model.is_system.is_(True)), model.is_active.is_(True)).order_by(model.name), page, page_size)
+        return await self.page(select(model).where(or_(model.user_id == user_id, model.is_system.is_(True)), model.is_active.is_(True)).order_by(model.name, model.id), page, page_size)
 
-    async def save(self, model, user_id, data, resource_id=None):
-        obj = await self.owned(model, resource_id, user_id) if resource_id else model(user_id=user_id, is_system=False)
+    async def list_shared(self, model, page, page_size):
+        query = select(model).where(model.is_system.is_(True)).order_by(model.name, model.id)
+        return await self.page(query, page, page_size)
+
+    async def save_shared(self, model, data, resource_id=None):
+        await lock_shared_catalogs(self.db)
+        obj = model(is_system=True, user_id=None)
+        if resource_id is not None:
+            obj = await self.db.scalar(select(model).where(model.id == resource_id, model.is_system.is_(True)).with_for_update())
+            if obj is None:
+                raise AppError(404, 'Catalog entry not found')
+        key = catalog_name_key(data.name)
+        name_changed = resource_id is None or key != catalog_name_key(obj.name)
+        restoring = data.is_active and not obj.is_active
+        if name_changed or restoring:
+            names = select(model.name).where(model.is_system.is_(True))
+            if resource_id is not None:
+                names = names.where(model.id != resource_id)
+            if any(catalog_name_key(name) == key for name in await self.db.scalars(names)):
+                raise AppError(409, 'A shared option with this name already exists.')
         for key, value in data.model_dump().items():
             setattr(obj, key, value)
         self.db.add(obj)
         await self.db.commit()
         return obj
-
-    async def archive(self, model, user_id, resource_id):
-        obj = await self.owned(model, resource_id, user_id)
-        obj.is_active = False
-        await self.db.commit()
