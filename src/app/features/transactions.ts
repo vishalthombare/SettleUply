@@ -2,7 +2,7 @@ import { Confirmation } from '../shared/confirmation';
 import { DatePickerComponent } from '../shared/date-picker';
 import { formatAmount, amountWords } from '../core/amount-entry';
 import { TransactionDraft } from '../core/transaction-draft';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators, FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Api, errorMessage, Toast } from '../core/api';
@@ -114,6 +114,11 @@ import {
               @for (c of categories(); track c.id) {
                 <option [ngValue]="c.id">{{ c.name }}</option>
               }
+              @if (form.controls.category_id.value; as currentId) {
+                @if (!categoriesIds().has(currentId)) {
+                  <option [ngValue]="currentId">Previously selected category</option>
+                }
+              }
             </select></label
           ><label
             >Payment method<select formControlName="payment_method_id">
@@ -122,6 +127,11 @@ import {
               </option>
               @for (p of methods(); track p.id) {
                 <option [ngValue]="p.id">{{ p.name }}</option>
+              }
+              @if (form.controls.payment_method_id.value; as currentId) {
+                @if (!methodsIds().has(currentId)) {
+                  <option [ngValue]="currentId">Previously selected payment method</option>
+                }
               }
             </select></label
           >
@@ -199,7 +209,11 @@ export class TransactionForm {
   error = signal('');
   contacts = signal<Contact[]>([]);
   categories = signal<Catalog[]>([]);
+  protected readonly categoriesIds = computed(
+    () => new Set(this.categories().map((item) => item.id)),
+  );
   methods = signal<Catalog[]>([]);
+  protected readonly methodsIds = computed(() => new Set(this.methods().map((item) => item.id)));
   currencies = signal<string[]>([]);
   types = [
     { value: 'PERSONAL_EXPENSE', label: 'Personal expense' },

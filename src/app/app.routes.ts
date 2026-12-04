@@ -129,6 +129,12 @@ export const routes: Routes = [
         data: { pending: true, adminOnly: true },
         loadComponent: () => import('./features/admin').then((m) => m.AdminPage),
       },
+      {
+        path: 'admin/catalogs',
+        canActivate: [adminGuard],
+        data: { adminOnly: true },
+        loadComponent: () => import('./features/admin-catalogs').then((m) => m.AdminCatalogsPage),
+      },
     ],
   },
   { path: '**', loadComponent: () => import('./features/error-page').then((m) => m.ErrorPage) },

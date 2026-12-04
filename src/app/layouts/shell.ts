@@ -407,6 +407,12 @@ export class Shell {
           { path: '/admin', label: 'Admin overview', mobile: 'Overview', icon: '▦' },
           { path: '/admin/users', label: 'Users', mobile: 'Users', icon: '♧' },
           {
+            path: '/admin/catalogs',
+            label: 'Categories & payment methods',
+            mobile: 'Catalog',
+            icon: '≡',
+          },
+          {
             path: '/admin/users/pending',
             label: 'Pending registrations',
             mobile: 'Pending',

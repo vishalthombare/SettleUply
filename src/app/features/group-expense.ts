@@ -1,5 +1,5 @@
 import { Confirmation } from '../shared/confirmation';
-import { Component, inject, signal, OnDestroy } from '@angular/core';
+import { Component, computed, inject, signal, OnDestroy } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators, FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, Subscription } from 'rxjs';
@@ -50,12 +50,22 @@ import { MoneyPipe, LocalDatePipe, PrettyPipe } from '../shared/ui';
             @for (c of categories(); track c.id) {
               <option [ngValue]="c.id">{{ c.name }}</option>
             }
+            @if (form.controls.category_id.value; as currentId) {
+              @if (!categoriesIds().has(currentId)) {
+                <option [ngValue]="currentId">Previously selected category</option>
+              }
+            }
           </select></label
         ><label
           >Payment method<select formControlName="payment_method_id">
             <option [ngValue]="null">Not specified</option>
             @for (m of methods(); track m.id) {
               <option [ngValue]="m.id">{{ m.name }}</option>
+            }
+            @if (form.controls.payment_method_id.value; as currentId) {
+              @if (!methodsIds().has(currentId)) {
+                <option [ngValue]="currentId">Previously selected payment method</option>
+              }
             }
           </select></label
         >
@@ -135,7 +145,11 @@ export class GroupExpenseForm implements OnDestroy {
   id = Number(this.route.snapshot.paramMap.get('expenseId')) || null;
   members = signal<Member[]>([]);
   categories = signal<Catalog[]>([]);
+  protected readonly categoriesIds = computed(
+    () => new Set(this.categories().map((item) => item.id)),
+  );
   methods = signal<Catalog[]>([]);
+  protected readonly methodsIds = computed(() => new Set(this.methods().map((item) => item.id)));
   currencies = signal<string[]>([]);
   selected: Record<number, boolean> = {};
   shares: Record<number, string> = {};
@@ -231,7 +245,7 @@ export class GroupExpenseForm implements OnDestroy {
     try {
       const result = await this.api.send<Split[]>(
         'POST',
-        `/groups/${this.groupId}/expenses/preview`,
+        `/groups/${this.groupId}/expenses/preview${this.id ? '?expense_id=' + this.id : ''}`,
         this.body(),
       );
       if (version === this.version) this.preview.set(result);

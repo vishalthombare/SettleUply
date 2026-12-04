@@ -615,7 +615,7 @@ test('admin shell exposes only admin links, skips personal settings, and can sig
   const shell = runInInjectionContext(injector, () => new Shell());
   assert.deepEqual(
     shell.links().map((link) => link.path),
-    ['/admin', '/admin/users', '/admin/users/pending'],
+    ['/admin', '/admin/users', '/admin/catalogs', '/admin/users/pending'],
   );
   assert.equal(preferenceLoads, 0);
   const pending = shell.logout();

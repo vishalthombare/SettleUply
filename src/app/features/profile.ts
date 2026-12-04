@@ -1,11 +1,10 @@
-import { Confirmation } from '../shared/confirmation';
 import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, FormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink, Router } from '@angular/router';
 import { Api, errorMessage, Toast } from '../core/api';
 import { Auth } from '../core/auth';
 import { Preferences } from '../core/preferences';
-import { Settings, User, Catalog } from '../core/models';
+import { Settings, User } from '../core/models';
 import { PasswordFieldComponent } from '../shared/password-field';
 
 @Component({
@@ -114,43 +113,10 @@ import { PasswordFieldComponent } from '../shared/password-field';
     .preferences-actions a {
       font-size: 12px;
     }
-    .catalog-toolbar {
-      display: grid;
-      grid-template-columns: minmax(140px, 1fr) minmax(160px, 2fr) auto;
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-    .catalog-toolbar input,
-    .catalog-toolbar select {
-      margin: 0;
-      width: 100%;
-    }
-    .catalog-list {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-    }
-    .catalog-list > div {
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 10px 12px;
-      min-width: 0;
-      flex-wrap: wrap;
-    }
-    .catalog-list > div > span {
-      overflow-wrap: anywhere;
-    }
-    .catalog-list .pill {
-      font-size: 10px;
-      padding: 4px 8px;
-    }
     @container (max-width: 850px) {
       .settings-grid {
         grid-template-columns: minmax(0, 1fr);
         gap: 0;
-      }
-      .catalog-list {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
     @container (max-width: 500px) {
@@ -160,9 +126,7 @@ import { PasswordFieldComponent } from '../shared/password-field';
       .page-heading h1 {
         font-size: 25px;
       }
-      .form-grid,
-      .catalog-list,
-      .catalog-toolbar {
+      .form-grid {
         grid-template-columns: minmax(0, 1fr);
       }
       .preferences-actions {
@@ -174,7 +138,7 @@ import { PasswordFieldComponent } from '../shared/password-field';
       }
     }
   `,
-  imports: [ReactiveFormsModule, FormsModule, RouterLink, PasswordFieldComponent],
+  imports: [ReactiveFormsModule, RouterLink, PasswordFieldComponent],
   template: `<div class="page-heading">
       <div>
         <h1>Your profile</h1>
@@ -280,44 +244,11 @@ import { PasswordFieldComponent } from '../shared/password-field';
         </div>
       </form>
     </div>
-    <section class="panel form-panel">
-      <h2>Categories & payment methods</h2>
-      <div class="catalog-toolbar">
-        <select [(ngModel)]="catalogType" (change)="loadCatalog()" aria-label="Catalog type">
-          <option value="categories">Categories</option>
-          <option value="payment-methods">Payment methods</option></select
-        ><input
-          [(ngModel)]="catalogName"
-          placeholder="Name for a new item"
-          aria-label="New item name"
-        /><button
-          class="secondary"
-          (click)="saveCatalog()"
-          [disabled]="busy() || !catalogName.trim()"
-        >
-          {{ editingCatalog ? 'Save change' : '+ Add' }}
-        </button>
-      </div>
-      <div class="catalog-list">
-        @for (item of catalog(); track item.id) {
-          <div>
-            <span>{{ item.name }}</span>
-            @if (item.is_system) {
-              <small class="pill">Default</small>
-            } @else {
-              <button class="text-button" (click)="editCatalog(item)">Edit</button
-              ><button class="text-button danger" (click)="archiveCatalog(item)">Archive</button>
-            }
-          </div>
-        }
-      </div>
-    </section>
     @if (error()) {
       <p class="form-error" role="alert">{{ error() }}</p>
     }`,
 })
 export class ProfilePage {
-  private confirmation = inject(Confirmation);
   auth = inject(Auth);
   private api = inject(Api);
   private fb = inject(FormBuilder);
@@ -328,10 +259,6 @@ export class ProfilePage {
   ready = signal(false);
   error = signal('');
   currencies = signal<string[]>([]);
-  catalog = signal<Catalog[]>([]);
-  catalogType = 'categories';
-  catalogName = '';
-  editingCatalog: number | null = null;
   zones = [
     'Asia/Kolkata',
     'UTC',
@@ -379,7 +306,6 @@ export class ProfilePage {
       this.currencies.set(
         currencies.sort((a, b) => (a === 'INR' ? -1 : b === 'INR' ? 1 : a.localeCompare(b))),
       );
-      await this.loadCatalog();
       this.ready.set(true);
     } catch (e) {
       this.error.set(errorMessage(e));
@@ -432,45 +358,5 @@ export class ProfilePage {
   }
   async logout() {
     await this.run(() => this.auth.logout());
-  }
-  async loadCatalog() {
-    try {
-      this.catalog.set(await this.api.all<Catalog>('/' + this.catalogType));
-      this.editingCatalog = null;
-      this.catalogName = '';
-    } catch (e) {
-      this.error.set(errorMessage(e));
-    }
-  }
-  editCatalog(item: Catalog) {
-    this.editingCatalog = item.id;
-    this.catalogName = item.name;
-  }
-  async saveCatalog() {
-    if (!this.catalogName.trim()) return;
-    await this.run(async () => {
-      await this.api.send(
-        this.editingCatalog ? 'PATCH' : 'POST',
-        `/${this.catalogType}${this.editingCatalog ? '/' + this.editingCatalog : ''}`,
-        { name: this.catalogName, is_active: true },
-      );
-      await this.loadCatalog();
-      this.toast.show('Saved');
-    });
-  }
-  async archiveCatalog(item: Catalog) {
-    if (
-      !(await this.confirmation.ask({
-        title: 'Archive item',
-        message: `Archive ${item.name}?`,
-        label: 'Archive item',
-        destructive: true,
-      }))
-    )
-      return;
-    await this.run(async () => {
-      await this.api.send('DELETE', `/${this.catalogType}/${item.id}`);
-      await this.loadCatalog();
-    });
   }
 }
