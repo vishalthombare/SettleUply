@@ -10,7 +10,7 @@ from app.exceptions import AppError
 from app.api.rbac import enforce_roles
 from app.api.v1 import auth, users, catalogs, transactions, groups, overview, ledger_shares
 
-app = FastAPI(title='SettleUply API', version='1.0.0', description='Private multi-currency ledgers, settlements and shared group expenses.')
+app = FastAPI(title='SettleUply API', version='1.1.0', description='Private multi-currency ledgers, settlements and shared group expenses.')
 app.add_middleware(CORSMiddleware, allow_origins=[get_settings().frontend_url.rstrip('/')], allow_credentials=True, allow_methods=['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'], allow_headers=['Authorization', 'Content-Type', 'X-Application-Type'])
 for module in [auth, users, catalogs, transactions, groups, overview, ledger_shares]:
     app.include_router(module.router, prefix='/api/v1', dependencies=[Depends(enforce_roles)])
